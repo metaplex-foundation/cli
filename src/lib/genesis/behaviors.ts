@@ -64,7 +64,7 @@ export function parseEndBehaviors(values: string[] | undefined): SendQuoteTokenP
     return {
       __kind: 'SendQuoteTokenPercentage' as const,
       destinationBucket: publicKey(destination),
-      padding: Array.from({length: 4}).fill(0),
+      padding: Array.from({length: 4}, () => 0),
       percentageBps,
       processed: false,
     }
@@ -78,7 +78,7 @@ export function parseFailureReallocations(values: string[] | undefined): Realloc
     return {
       __kind: 'ReallocateBaseTokensOnFailure' as const,
       destinationBucket: publicKey(destination),
-      padding: Array.from({length: 4}).fill(0),
+      padding: Array.from({length: 4}, () => 0),
       percentageBps,
       processed: false,
     }

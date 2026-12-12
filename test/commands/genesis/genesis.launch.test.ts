@@ -563,6 +563,8 @@ describe('genesis launch commands', () => {
                 '--claimStart', claimStart,
                 '--claimEnd', claimEnd,
                 '--claimSchedule', claimSchedule,
+                // Required since genesis#497; the destination only matters at finalize.
+                '--endBehavior', `${genesisAddress}:10000`,
             ]
 
             const { stdout, stderr, code } = await runCli(cliInput)

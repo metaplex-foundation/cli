@@ -1,5 +1,7 @@
 import { expect } from 'chai'
 import { createUmi } from '@metaplex-foundation/umi-bundle-defaults'
+import { findUnlockedBucketV2Pda } from '@metaplex-foundation/genesis'
+import { publicKey } from '@metaplex-foundation/umi'
 
 import { runCli, TEST_RPC } from '../../runCli'
 
@@ -127,6 +129,15 @@ const createGenesisAccount = async (options?: {
     return { genesisAddress, baseMint }
 }
 
+/** Routes 100% of a sale bucket's proceeds to the genesis account's unlocked bucket at index 0. */
+const defaultEndBehavior = (genesisAddress: string): string => {
+    const [unlockedPda] = findUnlockedBucketV2Pda(createUmi(TEST_RPC), {
+        genesisAccount: publicKey(genesisAddress),
+        bucketIndex: 0,
+    })
+    return `${unlockedPda}:10000`
+}
+
 const addLaunchPoolBucket = async (
     genesisAddress: string,
     options?: {
@@ -162,10 +173,10 @@ const addLaunchPoolBucket = async (
         claimEnd,
     ]
 
-    if (options?.endBehavior) {
-        for (const eb of options.endBehavior) {
-            cliInput.push('--endBehavior', eb)
-        }
+    // --endBehavior is required (genesis#497). Default to routing everything to
+    // the unlocked bucket at index 0; the destination only matters at finalize.
+    for (const eb of options?.endBehavior ?? [defaultEndBehavior(genesisAddress)]) {
+        cliInput.push('--endBehavior', eb)
     }
 
     const { stdout, stderr, code } = await runCli(cliInput)
@@ -227,7 +238,7 @@ const addPresaleBucket = async (
         bucketIndex,
     ]
 
-    for (const behavior of options?.endBehavior ?? []) {
+    for (const behavior of options?.endBehavior ?? [defaultEndBehavior(genesisAddress)]) {
         cliInput.push('--endBehavior', behavior)
     }
 

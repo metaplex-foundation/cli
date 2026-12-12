@@ -10,6 +10,8 @@ import {
   findLaunchPoolBucketV2Pda,
   findPresaleBucketV2Pda,
   findUnlockedBucketV2Pda,
+  setLaunchPoolBucketV2Behaviors,
+  setPresaleBucketV2Behaviors,
   WRAPPED_SOL_MINT,
 } from '@metaplex-foundation/genesis'
 import { setComputeUnitLimit } from '@metaplex-foundation/mpl-toolbox'
@@ -27,6 +29,7 @@ import {
 import umiSendAndConfirmTransaction from '../umi/sendAndConfirm.js'
 import { txSignatureToString } from '../util.js'
 import { validateSoftCap } from './softCap.js'
+import type { SaleBucketBehavior } from './behaviors.js'
 
 /** Genesis initialize + token metadata can exceed Solana's 200k default CU budget. */
 export const GENESIS_CREATE_COMPUTE_UNIT_LIMIT = 400_000
@@ -343,6 +346,40 @@ export async function addUnlockedBucket(
 
   const signature = txSignatureToString(result.transaction.signature as Uint8Array)
   return { bucketPda, signature }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Set Sale Bucket Behaviors                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Sets the end behaviors of a launch pool or presale bucket (replacing any
+ * already set). Callers check the behaviors with validateQuoteRouting /
+ * validateFailureReallocation first.
+ */
+export async function setSaleBucketBehaviors(
+  umi: Umi,
+  signer: Signer,
+  payer: Signer | undefined,
+  genesisAccount: PublicKey,
+  kind: 'launch-pool' | 'presale',
+  bucket: PublicKey,
+  endBehaviors: SaleBucketBehavior[],
+): Promise<string> {
+  const args = {
+    genesisAccount,
+    bucket,
+    authority: signer,
+    payer,
+    padding: new Array(3).fill(0),
+    endBehaviors,
+  }
+  const transaction = kind === 'launch-pool'
+    ? setLaunchPoolBucketV2Behaviors(umi, args)
+    : setPresaleBucketV2Behaviors(umi, args)
+
+  const result = await umiSendAndConfirmTransaction(umi, transaction)
+  return txSignatureToString(result.transaction.signature as Uint8Array)
 }
 
 /* ------------------------------------------------------------------ */

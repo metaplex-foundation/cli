@@ -12,6 +12,7 @@ import ora from 'ora'
 import { TransactionCommand } from '../../TransactionCommand.js'
 import { generateExplorerUrl } from '../../explorers.js'
 import { txSignatureToString } from '../../lib/util.js'
+import { finalizeErrorHint } from '../../lib/genesis/behaviors.js'
 import umiSendAndConfirmTransaction from '../../lib/umi/sendAndConfirm.js'
 
 export default class GenesisFinalize extends TransactionCommand<typeof GenesisFinalize> {
@@ -130,6 +131,10 @@ Requirements:
 
     } catch (error) {
       spinner.fail('Failed to finalize Genesis launch')
+      const hint = finalizeErrorHint(error)
+      if (hint) {
+        this.error(`${hint}\n\nOriginal error: ${error instanceof Error ? error.message : String(error)}`)
+      }
       throw error
     }
   }

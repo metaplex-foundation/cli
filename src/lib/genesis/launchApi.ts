@@ -5,19 +5,11 @@ import {
   QuoteMintInput,
   SvmNetwork,
 } from '@metaplex-foundation/genesis'
-import { PublicKeyInput } from '@metaplex-foundation/umi'
 import { detectSvmNetwork, RpcChain } from '../util.js'
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
-
-export interface AgentConfig {
-  /** Agent Core asset address */
-  mint: PublicKeyInput
-  /** Whether to set the token on the agent */
-  setToken: boolean
-}
 
 export interface BuildLaunchInputParams {
   launchType: 'launchpool' | 'bondingCurve'
@@ -42,8 +34,6 @@ export interface BuildLaunchInputParams {
   // bonding-curve-specific
   creatorFeeWallet?: string
   firstBuyAmount?: number
-  // agent support
-  agent?: AgentConfig
 }
 
 /* ------------------------------------------------------------------ */
@@ -89,7 +79,6 @@ export function buildLaunchInput(
     ...(params.quoteMint && params.quoteMint !== 'SOL' && {
       quoteMint: params.quoteMint as QuoteMintInput,
     }),
-    ...(params.agent && { agent: params.agent }),
   }
 
   if (params.launchType === 'bondingCurve') {

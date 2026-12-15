@@ -286,26 +286,6 @@ describe('genesis launch commands', () => {
             }
         })
 
-        it.skip('bonding-curve launch with agent flags reaches API call', async () => {
-            const cliInput = [
-                'genesis', 'launch', 'create',
-                '--launchType', 'bonding-curve',
-                '--name', 'Agent Token',
-                '--symbol', 'AGT',
-                '--image', 'https://gateway.irys.xyz/abc123',
-                '--agentAsset', 'TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx',
-                '--agentSetToken',
-            ]
-
-            try {
-                await runCli(cliInput)
-                expect.fail('Should have thrown an API error (API not available on localnet)')
-            } catch (error) {
-                const msg = (error as Error).message
-                expect(msg).to.contain('Failed')
-            }
-        })
-
         it('bonding-curve launch rejects launchpool-only flags', async () => {
             const cliInput = [
                 'genesis', 'launch', 'create',
@@ -343,29 +323,6 @@ describe('genesis launch commands', () => {
                 const msg = (error as Error).message
                 expect(msg).to.contain('not allowed for bonding-curve')
                 expect(msg).to.contain('--depositStartTime')
-            }
-        })
-
-        it('rejects --agentSetToken without --agentAsset', async () => {
-            const cliInput = [
-                'genesis', 'launch', 'create',
-                '--name', 'My Token',
-                '--symbol', 'MTK',
-                '--image', 'https://gateway.irys.xyz/abc123',
-                '--depositStartTime', futureIso(7 * 86400),
-                '--tokenAllocation', '500000000',
-                '--raiseGoal', '200',
-                '--raydiumLiquidityBps', '5000',
-                '--fundsRecipient', 'TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx',
-                '--agentSetToken',
-            ]
-
-            try {
-                await runCli(cliInput)
-                expect.fail('Should have thrown an error for agentSetToken without agentAsset')
-            } catch (error) {
-                const msg = (error as Error).message
-                expect(msg).to.contain('--agentSetToken requires --agentAsset')
             }
         })
     })

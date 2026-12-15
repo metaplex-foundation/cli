@@ -43,9 +43,6 @@ export interface LaunchWizardResult {
   // bonding-curve-specific
   creatorFeeWallet?: string
   firstBuyAmount?: number
-  // agent support
-  agentAsset?: string
-  agentSetToken?: boolean
 }
 
 export interface RegisterLaunchResult {
@@ -308,28 +305,6 @@ export async function promptProjectConfig(quoteMint: string): Promise<{
   const fundsRecipient = await promptPublicKeyInput('Funds recipient wallet address:')
 
   return { tokenAllocation, raiseGoal, raydiumLiquidityBps, fundsRecipient }
-}
-
-/* ------------------------------------------------------------------ */
-/*  Agent prompts                                                      */
-/* ------------------------------------------------------------------ */
-
-export async function promptAgentConfig(): Promise<{ agentAsset?: string; agentSetToken?: boolean }> {
-  const useAgent = await confirm({
-    message: 'Launch as an agent? (wraps transactions for on-chain agent execution)',
-    default: false,
-  })
-
-  if (!useAgent) return {}
-
-  const agentAsset = await promptPublicKeyInput('Agent Core asset address:')
-
-  const agentSetToken = await confirm({
-    message: 'Set the launched token on the agent NFT?',
-    default: true,
-  })
-
-  return { agentAsset, agentSetToken }
 }
 
 /* ------------------------------------------------------------------ */
@@ -645,11 +620,6 @@ export async function promptLaunchWizard(): Promise<LaunchWizardResult> {
     firstBuyAmount = bcConfig.firstBuyAmount
   }
 
-  // Agent config
-  console.log('')
-  console.log('--- Agent Configuration ---')
-  const agentConfig = await promptAgentConfig()
-
   // Summary
   console.log('')
   console.log('=== Launch Summary ===')
@@ -672,10 +642,6 @@ export async function promptLaunchWizard(): Promise<LaunchWizardResult> {
     if (firstBuyAmount) console.log(`  First Buy Amount: ${firstBuyAmount} SOL`)
     if (!creatorFeeWallet && !firstBuyAmount) console.log('  Using default bonding curve settings')
   }
-  if (agentConfig.agentAsset) {
-    console.log(`  Agent Asset: ${agentConfig.agentAsset}`)
-    console.log(`  Set Token on Agent: ${agentConfig.agentSetToken ? 'Yes' : 'No'}`)
-  }
   console.log('')
 
   const proceed = await confirm({ message: 'Create this launch?', default: true })
@@ -697,8 +663,6 @@ export async function promptLaunchWizard(): Promise<LaunchWizardResult> {
     ...(fundsRecipient && { fundsRecipient }),
     ...(creatorFeeWallet && { creatorFeeWallet }),
     ...(firstBuyAmount !== undefined && { firstBuyAmount }),
-    ...(agentConfig.agentAsset && { agentAsset: agentConfig.agentAsset }),
-    ...(agentConfig.agentSetToken !== undefined && { agentSetToken: agentConfig.agentSetToken }),
   }
 }
 

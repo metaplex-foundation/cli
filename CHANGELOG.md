@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `--json` output on `mplx config get`, `mplx toolbox template program` and `mplx toolbox template website`, so every command supports `--json`. A unit test now enforces this.
 
+### Removed
+- Agent token launches from `mplx genesis launch create`. The Genesis API has refused them since 2026-12-14. If you pass `--agentAsset` or `--agentSetToken`, the command now stops with a message before any upload, network call or transaction. Both flags are hidden from help. The launch wizard, which `mplx genesis create --wizard` also uses, no longer asks about agents. `mplx genesis launch register` still accepts an agent in its launch config.
+
 ## [Unreleased] - Core Candy Machine Implementation
 
 ### Added

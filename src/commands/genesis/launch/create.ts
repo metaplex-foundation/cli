@@ -27,10 +27,6 @@ import { detectSvmNetwork, txSignatureToString } from '../../../lib/util.js'
 /* ------------------------------------------------------------------ */
 
 interface CommonLaunchParams {
-  agent?: {
-    mint: string
-    setToken: boolean
-  }
   network: SvmNetwork
   quoteMint?: QuoteMintInput
   token: {
@@ -217,9 +213,6 @@ Supports two launch types:
   - launchpool: Project-style launch with deposit period, raise goal, and Raydium LP
   - bonding-curve: Instant bonding curve launch with optional first buy and creator fees
 
-Agent mode (--agentAsset) wraps transactions for execution by an on-chain agent,
-enabling AI agents to launch tokens autonomously.
-
 Use --wizard for an interactive guided setup.`
 
   static override examples = [
@@ -227,21 +220,13 @@ Use --wizard for an interactive guided setup.`
     '$ mplx genesis launch create --name "My Token" --symbol "MTK" --image "https://gateway.irys.xyz/abc123" --tokenAllocation 500000000 --depositStartTime 2025-03-01T00:00:00Z --raiseGoal 200 --raydiumLiquidityBps 5000 --fundsRecipient <ADDRESS>',
     '$ mplx genesis launch create --launchType bonding-curve --name "My Meme" --symbol "MEME" --image "https://gateway.irys.xyz/abc123"',
     '$ mplx genesis launch create --launchType bonding-curve --name "My Meme" --symbol "MEME" --image "https://gateway.irys.xyz/abc123" --creatorFeeWallet <ADDRESS> --firstBuyAmount 0.1',
-    '$ mplx genesis launch create --launchType bonding-curve --name "Agent Token" --symbol "AGT" --image "https://gateway.irys.xyz/abc123" --agentAsset <AGENT_NFT_ADDRESS> --agentSetToken',
     '$ mplx genesis launch create --name "My Token" --symbol "MTK" --image "https://gateway.irys.xyz/abc123" --tokenAllocation 500000000 --depositStartTime 2025-03-01T00:00:00Z --raiseGoal 200 --raydiumLiquidityBps 5000 --fundsRecipient <ADDRESS> --lockedAllocations allocations.json',
   ]
 
   static override flags = {
-    // Agent mode
-    agentAsset: Flags.string({
-      description: 'Agent Core asset address. Wraps transactions for agent execution, enabling AI agents to launch tokens.',
-      required: false,
-    }),
-
-    agentSetToken: Flags.boolean({
-      default: false,
-      description: 'When using --agentAsset, set the launched token on the agent NFT.',
-    }),
+    // Hidden but still parsed, so init() can refuse them instead of oclif failing with "Nonexistent flag".
+    agentAsset: Flags.string({ hidden: true }),
+    agentSetToken: Flags.boolean({ hidden: true }),
 
     apiUrl: Flags.string({
       description: 'Genesis API base URL (defaults to https://api.metaplex.com for mainnet, https://api.metaplex.dev for devnet)',
@@ -353,6 +338,16 @@ Use --wizard for an interactive guided setup.`
 
   static override usage = 'genesis launch create [FLAGS]'
 
+  // TransactionCommand.init() contacts the RPC, so the refusal has to run before it.
+  public override async init(): Promise<void> {
+    const { flags } = await this.parse(GenesisLaunchCreate)
+    if (flags.agentAsset !== undefined || flags.agentSetToken) {
+      this.error('Agent token launches are no longer supported. Remove --agentAsset and --agentSetToken to launch from the wallet instead.')
+    }
+
+    await super.init()
+  }
+
   public async run(): Promise<unknown> {
     const { flags } = await this.parse(GenesisLaunchCreate)
 
@@ -416,15 +411,6 @@ Use --wizard for an interactive guided setup.`
       this.error('--creatorWallet must be a valid public key')
     }
 
-    // Validate agent flags
-    if (flags.agentAsset && !isPublicKey(flags.agentAsset)) {
-      this.error('--agentAsset must be a valid public key (agent Core asset address)')
-    }
-
-    if (flags.agentSetToken && !flags.agentAsset) {
-      this.error('--agentSetToken requires --agentAsset')
-    }
-
     // Detect network from chain if not specified
     const network: SvmNetwork = flags.network ?? detectSvmNetwork(this.context.chain)
 
@@ -451,12 +437,6 @@ Use --wizard for an interactive guided setup.`
       },
       wallet: this.context.umi.identity.publicKey.toString(),
       ...(flags.quoteMint !== 'SOL' && { quoteMint: flags.quoteMint as QuoteMintInput }),
-      ...(flags.agentAsset && {
-        agent: {
-          mint: flags.agentAsset,
-          setToken: flags.agentSetToken,
-        },
-      }),
     }
 
     const launchInput = strategy.buildInput(common, flagRecord)
@@ -521,10 +501,6 @@ Use --wizard for an interactive guided setup.`
       this.context.umi.identity.publicKey.toString(),
       this.context.chain,
       {
-        agent: wizardResult.agentAsset ? {
-          mint: wizardResult.agentAsset,
-          setToken: wizardResult.agentSetToken ?? false,
-        } : undefined,
         creatorFeeWallet: wizardResult.creatorFeeWallet,
         depositStartTime: wizardResult.depositStartTime,
         firstBuyAmount: wizardResult.firstBuyAmount,
@@ -591,10 +567,6 @@ Use --wizard for an interactive guided setup.`
       this.log(`Launch ID: ${result.launch.id}`)
       this.log(`Launch Link: ${result.launch.link}`)
       this.log(`Token ID: ${result.token.id}`)
-      if (launchInput.agent) {
-        this.log(`Agent Asset: ${typeof launchInput.agent.mint === 'string' ? launchInput.agent.mint : launchInput.agent.mint.toString()}`)
-      }
-
       this.log('')
       this.log('Transactions:')
       for (const sig of result.signatures) {
@@ -618,9 +590,6 @@ Use --wizard for an interactive guided setup.`
         launchId: result.launch.id,
         launchLink: result.launch.link,
         mintAddress: result.mintAddress,
-        ...(launchInput.agent && {
-          agentAsset: typeof launchInput.agent.mint === 'string' ? launchInput.agent.mint : launchInput.agent.mint.toString(),
-        }),
         signatures: result.signatures.map((sig: Uint8Array) => {
           const sigStr = txSignatureToString(sig)
           return { explorer: generateExplorerUrl(this.context.explorer, this.context.chain, sigStr, 'transaction'), signature: sigStr }

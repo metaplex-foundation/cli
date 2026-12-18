@@ -10,7 +10,7 @@ import ora from 'ora'
 
 import { TransactionCommand } from '../../../TransactionCommand.js'
 import { readJsonSync } from '../../../lib/file.js'
-import { getDefaultApiUrl } from '../../../lib/genesis/launchApi.js'
+import { GENESIS_API_URL } from '../../../lib/genesis/launchApi.js'
 import { detectSvmNetwork } from '../../../lib/util.js'
 
 export default class GenesisLaunchRegister extends TransactionCommand<typeof GenesisLaunchRegister> {
@@ -37,7 +37,7 @@ provided as a JSON file via --launchConfig.`
 
   static override flags = {
     apiUrl: Flags.string({
-      description: 'Genesis API base URL (defaults to https://api.metaplex.com for mainnet, https://api.metaplex.dev for devnet)',
+      description: 'Genesis API base URL (defaults to https://api.metaplex.com)',
       required: false,
     }),
     creatorWallet: Flags.string({
@@ -147,7 +147,7 @@ provided as a JSON file via --launchConfig.`
       }
 
       const apiConfig: GenesisApiConfig = {
-        baseUrl: flags.apiUrl ?? getDefaultApiUrl(network),
+        baseUrl: flags.apiUrl ?? GENESIS_API_URL,
       }
 
       // Validate registration flags

@@ -37,17 +37,11 @@ export interface BuildLaunchInputParams {
 }
 
 /* ------------------------------------------------------------------ */
-/*  API URL helpers                                                    */
+/*  API URL                                                            */
 /* ------------------------------------------------------------------ */
 
-const API_URLS: Record<SvmNetwork, string> = {
-  'solana-mainnet': 'https://api.metaplex.com',
-  'solana-devnet': 'https://api.metaplex.dev',
-}
-
-export function getDefaultApiUrl(network: SvmNetwork): string {
-  return API_URLS[network] ?? API_URLS['solana-mainnet']
-}
+// One host serves mainnet and devnet: each request names its network.
+export const GENESIS_API_URL = 'https://api.metaplex.com'
 
 /* ------------------------------------------------------------------ */
 /*  Build function                                                     */

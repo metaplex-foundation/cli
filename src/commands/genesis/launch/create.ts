@@ -18,7 +18,7 @@ import { TransactionCommand } from '../../../TransactionCommand.js'
 import { generateExplorerUrl } from '../../../explorers.js'
 import { readJsonSync } from '../../../lib/file.js'
 import { promptLaunchWizard, toISOTimestamp } from '../../../lib/genesis/createGenesisWizardPrompt.js'
-import { buildLaunchInput, getDefaultApiUrl } from '../../../lib/genesis/launchApi.js'
+import { GENESIS_API_URL, buildLaunchInput } from '../../../lib/genesis/launchApi.js'
 import imageUploader from '../../../lib/uploader/imageUploader.js'
 import { detectSvmNetwork, txSignatureToString } from '../../../lib/util.js'
 
@@ -229,7 +229,7 @@ Use --wizard for an interactive guided setup.`
     agentSetToken: Flags.boolean({ hidden: true }),
 
     apiUrl: Flags.string({
-      description: 'Genesis API base URL (defaults to https://api.metaplex.com for mainnet, https://api.metaplex.dev for devnet)',
+      description: 'Genesis API base URL (defaults to https://api.metaplex.com)',
       required: false,
     }),
     // Bonding curve config
@@ -445,7 +445,7 @@ Use --wizard for an interactive guided setup.`
     if (flags.creatorWallet) registerOptions.creatorWallet = flags.creatorWallet
     if (flags.twitterVerificationToken) registerOptions.twitterVerificationToken = flags.twitterVerificationToken
 
-    return this.sendLaunch(launchInput, flags.apiUrl ?? getDefaultApiUrl(network), registerOptions)
+    return this.sendLaunch(launchInput, flags.apiUrl ?? GENESIS_API_URL, registerOptions)
   }
 
   /* ------------------------------------------------------------------ */
@@ -493,7 +493,6 @@ Use --wizard for an interactive guided setup.`
     const wizardResult = await promptLaunchWizard()
 
     const networkOverride = flags.network as SvmNetwork | undefined
-    const network: SvmNetwork = networkOverride ?? detectSvmNetwork(this.context.chain)
 
     const resolvedImage = await this.resolveImage(wizardResult.image)
 
@@ -529,7 +528,7 @@ Use --wizard for an interactive guided setup.`
     if (flags.creatorWallet) registerOptions.creatorWallet = flags.creatorWallet as string
     if (flags.twitterVerificationToken) registerOptions.twitterVerificationToken = flags.twitterVerificationToken as string
 
-    return this.sendLaunch(launchInput, (flags.apiUrl as string | undefined) ?? getDefaultApiUrl(network), registerOptions)
+    return this.sendLaunch(launchInput, (flags.apiUrl as string | undefined) ?? GENESIS_API_URL, registerOptions)
   }
 
   /* ------------------------------------------------------------------ */

@@ -67,7 +67,7 @@ export default class ToolboxLutCreate extends TransactionCommand<typeof ToolboxL
         }
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(ToolboxLutCreate)
         const { umi } = this.context
 

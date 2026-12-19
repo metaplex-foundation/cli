@@ -17,7 +17,7 @@ export default class ConfigRpcSetCommand extends Command {
     })
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags, args } = await this.parse(ConfigRpcSetCommand)
 
     const path = flags.config ?? getDefaultConfigPath()

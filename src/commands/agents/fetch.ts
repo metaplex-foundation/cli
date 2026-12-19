@@ -25,7 +25,7 @@ export default class AgentsFetch extends BaseCommand<typeof AgentsFetch> {
     agentAsset: Args.string({ description: 'The agent\'s Core asset address', required: true }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args } = await this.parse(AgentsFetch)
     const { umi } = this.context
 

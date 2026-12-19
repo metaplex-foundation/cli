@@ -258,7 +258,7 @@ Tree Explorer: ${generateExplorerUrl(explorer, this.context.chain, treeAddress.t
     }
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags } = await this.parse(BgCreate)
 
     if (flags.wizard) {

@@ -87,7 +87,7 @@ Combine --info with --buyAmount or --sellAmount to get a quote without swapping.
 
   static override usage = 'genesis swap [GENESIS] [FLAGS]'
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(GenesisSwap)
 
     if (flags.info) {
@@ -247,7 +247,7 @@ Combine --info with --buyAmount or --sellAmount to get a quote without swapping.
     }
   }
 
-  private async showCurveInfo(genesisArg: string, flags: Record<string, unknown>): Promise<unknown> {
+  private async showCurveInfo(genesisArg: string, flags: Record<string, unknown>) {
     const spinner = ora('Fetching curve info...').start()
 
     try {

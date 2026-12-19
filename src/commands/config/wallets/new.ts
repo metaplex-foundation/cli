@@ -35,7 +35,7 @@ export default class ConfigWalletsNew extends BaseCommand<typeof ConfigWalletsNe
 
     static args = {}
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { flags } = await this.parse(ConfigWalletsNew)
         const { umi } = this.context
 

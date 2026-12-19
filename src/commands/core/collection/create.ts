@@ -240,7 +240,7 @@ export default class CoreCollectionCreate extends TransactionCommand<typeof Core
     }
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags } = await this.parse(CoreCollectionCreate)
     const { umi, explorer } = this.context
     const mintKeypairPath = flags['mint-keypair']

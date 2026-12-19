@@ -87,7 +87,7 @@ IMPORTANT: You must be the mint authority of the token to add metadata.`
         })(),
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(ToolboxTokenAddMetadata)
         const { umi, explorer, chain } = this.context
 

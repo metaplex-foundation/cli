@@ -57,7 +57,7 @@ Withdrawals are rejected while the claim window is active (startTime through end
 
   static override usage = 'distro withdraw [DISTRIBUTION] [FLAGS]'
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(DistroWithdraw)
     
     if (!flags.amount && !flags.basisAmount) {

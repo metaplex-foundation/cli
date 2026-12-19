@@ -88,7 +88,7 @@ export default class CmCreate extends TransactionCommand<typeof CmCreate> {
         })
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { flags, args } = await this.parse(CmCreate)
         const { umi, explorer } = this.context
 

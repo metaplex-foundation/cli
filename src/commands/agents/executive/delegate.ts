@@ -35,7 +35,7 @@ export default class AgentsExecutiveDelegate extends TransactionCommand<typeof A
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(AgentsExecutiveDelegate)
     const { umi, explorer, chain } = this.context
 

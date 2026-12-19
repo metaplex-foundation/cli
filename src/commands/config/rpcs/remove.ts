@@ -17,7 +17,7 @@ export default class ConfigRpcRemoveCommand extends Command {
 
   static override examples = ['<%= config.bin %> <%= command.id %> remove dev1']
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const {flags, args} = await this.parse(ConfigRpcRemoveCommand)
 
     const path = flags.config ?? getDefaultConfigPath()

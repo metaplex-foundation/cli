@@ -27,7 +27,7 @@ export default class AssetTemplate extends BaseCommand<typeof AssetTemplate> {
     output: Args.string({ name: 'output', description: 'Output directory, if not provided, the current working directory will be used' }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags, args } = await this.parse(AssetTemplate)
     const { output } = args
 

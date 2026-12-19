@@ -65,7 +65,7 @@ Note: You must have mint authority for the specified token mint.`
         }),
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(ToolboxTokenMint)
         const { umi, explorer } = this.context
 

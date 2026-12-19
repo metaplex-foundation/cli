@@ -73,7 +73,7 @@ export default class ToolboxLutFetch extends BaseCommand<typeof ToolboxLutFetch>
         }
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(ToolboxLutFetch)
         const { umi } = this.context
 

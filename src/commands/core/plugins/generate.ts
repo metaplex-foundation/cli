@@ -36,7 +36,7 @@ export default class CorePluginsGenerate extends BaseCommand<typeof CorePluginsG
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags } = await this.parse(CorePluginsGenerate)
 
     if (!flags.asset && !flags.collection) {

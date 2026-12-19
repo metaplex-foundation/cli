@@ -29,7 +29,7 @@ Use this to check the status, configuration, and details of any Genesis launch.`
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args } = await this.parse(GenesisFetch)
     const spinner = ora('Fetching Genesis account...').start()
 

@@ -36,7 +36,7 @@ export default class ToolboxSolBalance extends TransactionCommand<typeof Toolbox
         };
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args } = await this.parse(ToolboxSolBalance)
         const { umi } = this.context
 

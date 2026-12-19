@@ -17,7 +17,7 @@ export default class ToolboxStorageFund extends TransactionCommand<typeof Toolbo
         amount: Args.string({ description: 'Amount to fund the storage account', required: true }),
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(ToolboxStorageFund)
 
         const { umi, } = this.context

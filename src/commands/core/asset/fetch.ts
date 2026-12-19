@@ -63,7 +63,7 @@ export default class AssetFetch extends BaseCommand<typeof AssetFetch> {
     asset: Args.string({ name: 'asset', description: 'The asset ID to fetch' }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(AssetFetch)
     const { umi } = this.context
 

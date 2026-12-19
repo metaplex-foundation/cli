@@ -78,7 +78,7 @@ const fetchImage = async (url: string): Promise<DownloadedImage> => {
   };
 };
 
-interface FetchCoreAssetResult {
+export interface FetchCoreAssetResult {
   asset: string;
   download?: boolean;
   outputPath?: string;

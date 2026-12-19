@@ -50,7 +50,7 @@ Requirements:
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(PresaleDeposit)
     const spinner = ora('Processing presale deposit...').start()
 

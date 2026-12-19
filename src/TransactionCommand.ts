@@ -73,13 +73,13 @@ export abstract class TransactionCommand<T extends typeof Command> extends Comma
   public context!: Context
   protected flags!: Flags<T>
 
-  protected async catch(err: { exitCode?: number } & Error): Promise<unknown> {
+  protected async catch(err: { exitCode?: number } & Error) {
     // add any custom logic to handle errors from the command
     // or simply return the parent class error handling
     return super.catch(err)
   }
 
-  protected async finally(_: Error | undefined): Promise<unknown> {
+  protected async finally(_: Error | undefined) {
     // called after run and catch regardless of whether or not the command errored
     return super.finally(_)
   }

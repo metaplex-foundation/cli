@@ -22,7 +22,7 @@ export default class ToolboxSolUnwrap extends TransactionCommand<typeof ToolboxS
 
     static override usage = 'toolbox sol unwrap'
 
-    public async run(): Promise<unknown> {
+    public async run() {
         await this.parse(ToolboxSolUnwrap)
         const { umi, explorer, chain } = this.context
 

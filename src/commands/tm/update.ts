@@ -339,7 +339,7 @@ export default class TmUpdate extends TransactionCommand<typeof TmUpdate> {
         }
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(TmUpdate)
         const { umi, explorer, chain } = this.context
 

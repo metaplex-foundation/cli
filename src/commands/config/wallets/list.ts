@@ -8,7 +8,7 @@ export default class ConfigWalletListCommand extends Command {
 
   static enableJsonFlag = true
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const {flags} = await this.parse(ConfigWalletListCommand)
 
     const path = flags.config ?? getDefaultConfigPath()

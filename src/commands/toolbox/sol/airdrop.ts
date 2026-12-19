@@ -37,7 +37,7 @@ export default class ToolboxSolAirdrop extends TransactionCommand<typeof Toolbox
     }
 
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(ToolboxSolAirdrop)
 
         const { umi } = this.context

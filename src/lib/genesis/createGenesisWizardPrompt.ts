@@ -548,6 +548,39 @@ export async function promptUnlockedBucket(nextIndex: number): Promise<UnlockedB
   }
 }
 
+export interface RoutingDestination {
+  label: string
+  address: string
+}
+
+/**
+ * Asks which bucket receives a sale bucket's raised quote tokens and, when the
+ * bucket has a minimum quote token threshold, which bucket receives its base
+ * tokens if the raise fails. Each goes 100% to one destination; splits are
+ * available through the bucket commands' repeatable flags.
+ */
+export async function promptSaleBucketRouting(
+  saleBucketLabel: string,
+  destinations: RoutingDestination[],
+  hasThreshold: boolean,
+): Promise<{ quoteDestination: string; failureDestination?: string }> {
+  const choices = destinations.map((d) => ({ name: `${d.label} (${d.address})`, value: d.address }))
+
+  const quoteDestination = await select({
+    message: `${saleBucketLabel}: which bucket receives 100% of the raised quote tokens?`,
+    choices,
+  })
+
+  if (!hasThreshold) return { quoteDestination }
+
+  const failureDestination = await select({
+    message: `${saleBucketLabel}: if the minimum raise is not met, which bucket receives 100% of its base tokens?`,
+    choices,
+  })
+
+  return { quoteDestination, failureDestination }
+}
+
 export async function promptBucketChoice(): Promise<BucketChoice> {
   return select({
     message: 'Add a bucket:',

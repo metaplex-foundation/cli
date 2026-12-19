@@ -12,6 +12,7 @@ import ora from 'ora'
 import { TransactionCommand } from '../../../TransactionCommand.js'
 import { generateExplorerUrl } from '../../../explorers.js'
 import { txSignatureToString } from '../../../lib/util.js'
+import { parseEndBehaviors, validateQuoteRouting } from '../../../lib/genesis/behaviors.js'
 import umiSendAndConfirmTransaction from '../../../lib/umi/sendAndConfirm.js'
 
 export default class AddPresale extends TransactionCommand<typeof AddPresale> {
@@ -23,12 +24,15 @@ Presale buckets offer fixed-price token allocations where:
 - Claims are available after the claim period starts
 
 The bucket requires start/end conditions for deposits and claims.
-Use Unix timestamps for absolute times.`
+Use Unix timestamps for absolute times.
+
+--endBehavior is required: it routes the raised quote tokens to other buckets
+(usually an unlocked bucket) and its percentages must total 10000 bps, or the
+Genesis program refuses to finalize the launch.`
 
   static override examples = [
-    '$ mplx genesis bucket add-presale GenesisAddress... --allocation 500000000 --quoteCap 1000000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600',
-    '$ mplx genesis bucket add-presale GenesisAddress... --allocation 1000000000 --quoteCap 5000000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600 --claimEnd 1704240000',
-    '$ mplx genesis bucket add-presale GenesisAddress... --allocation 1000000000 --quoteCap 5000000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600 --claimEnd 1704240000 --endBehavior "<BUCKET_ADDRESS>:10000"',
+    '$ mplx genesis bucket add-presale GenesisAddress... --allocation 500000000 --quoteCap 1000000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600 --endBehavior "<UNLOCKED_BUCKET_ADDRESS>:10000"',
+    '$ mplx genesis bucket add-presale GenesisAddress... --allocation 1000000000 --quoteCap 5000000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600 --claimEnd 1704240000 --endBehavior "<TREASURY_BUCKET>:8000" --endBehavior "<TEAM_BUCKET>:2000"',
   ]
 
   static override usage = 'genesis bucket add-presale [GENESIS] [FLAGS]'
@@ -72,9 +76,9 @@ Use Unix timestamps for absolute times.`
       required: true,
     }),
     endBehavior: Flags.string({
-      description: 'End behavior in format <destinationBucketAddress>:<percentageBps> (can specify multiple)',
+      description: 'Where the raised quote tokens go, as <destinationBucketAddress>:<percentageBps> (can specify multiple; must total 10000)',
       multiple: true,
-      required: false,
+      required: true,
     }),
     minimumDeposit: Flags.string({
       description: 'Minimum deposit amount per transaction (in quote token base units)',
@@ -126,26 +130,11 @@ Use Unix timestamps for absolute times.`
       const claimStartCondition = createTimeAbsoluteCondition(claimStart)
       const claimEndCondition = createTimeAbsoluteCondition(claimEnd)
 
-      // Parse end behaviors
-      const endBehaviors = (flags.endBehavior ?? []).map((behavior: string) => {
-        const [destinationBucketAddr, percentageBpsStr] = behavior.split(':')
-        if (!destinationBucketAddr || !percentageBpsStr) {
-          throw new Error(`Invalid end behavior format: "${behavior}". Expected format: <destinationBucketAddress>:<percentageBps>`)
-        }
-        const percentageBps = Number(percentageBpsStr)
-        if (!Number.isInteger(percentageBps) || percentageBps < 0 || percentageBps > 10000) {
-          throw new Error(
-            `Invalid percentageBps "${percentageBpsStr}" in "${behavior}". Expected an integer between 0 and 10000`
-          )
-        }
-        return {
-          __kind: 'SendQuoteTokenPercentage' as const,
-          processed: false,
-          percentageBps,
-          padding: new Array(4).fill(0),
-          destinationBucket: publicKey(destinationBucketAddr),
-        }
-      })
+      // Parse and check end behaviors before any transaction is sent: the
+      // program refuses to finalize a presale whose quote routing does not
+      // total exactly 10000 bps (IncompleteQuoteRouting, 277).
+      const endBehaviors = parseEndBehaviors(flags.endBehavior)
+      validateQuoteRouting(endBehaviors)
 
       // Build the add presale bucket transaction
       spinner.text = 'Adding presale bucket...'

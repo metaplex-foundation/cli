@@ -16,7 +16,7 @@ import ora from 'ora'
 
 import { TransactionCommand } from '../../TransactionCommand.js'
 import { generateExplorerUrl } from '../../explorers.js'
-import { getDefaultApiUrl } from '../../lib/genesis/launchApi.js'
+import { GENESIS_API_URL } from '../../lib/genesis/launchApi.js'
 import { detectSvmNetwork, RpcChain } from '../../lib/util.js'
 
 const NO_REWARDS_MESSAGE = 'No rewards available to claim'
@@ -50,12 +50,11 @@ Returns a friendly message when there is nothing to claim.`
     '$ mplx genesis claim-creator-rewards',
     '$ mplx genesis claim-creator-rewards --wallet <CREATOR_FEE_WALLET>',
     '$ mplx genesis claim-creator-rewards --network solana-devnet',
-    '$ mplx genesis claim-creator-rewards --apiUrl https://api.metaplex.dev',
   ]
 
   static override flags = {
     apiUrl: Flags.string({
-      description: 'Genesis API base URL (defaults to https://api.metaplex.com for mainnet, https://api.metaplex.dev for devnet)',
+      description: 'Genesis API base URL (defaults to https://api.metaplex.com)',
       required: false,
     }),
     network: Flags.option({
@@ -92,7 +91,7 @@ Returns a friendly message when there is nothing to claim.`
 
     const network: SvmNetwork = flags.network ?? detectedNetwork
     const apiConfig: GenesisApiConfig = {
-      baseUrl: flags.apiUrl ?? getDefaultApiUrl(network),
+      baseUrl: flags.apiUrl ?? GENESIS_API_URL,
     }
     const payerSigner = this.context.payer ?? this.context.signer
 

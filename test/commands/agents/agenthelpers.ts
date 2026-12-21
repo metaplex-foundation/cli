@@ -1,5 +1,8 @@
 import { expect } from 'chai'
-import { runCli } from '../../runCli.js'
+import { registerIdentityV1 } from '@metaplex-foundation/mpl-agent-registry/dist/src/generated/identity/index.js'
+import { keypairIdentity, publicKey } from '@metaplex-foundation/umi'
+import { createUmi } from '@metaplex-foundation/umi-bundle-defaults'
+import { runCli, KEYPAIR_PATH, TEST_RPC } from '../../runCli.js'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -60,6 +63,35 @@ export const createRegisteredAgent = async (collectionId?: string): Promise<{ as
     } finally {
         fs.unlinkSync(tmpFile)
     }
+
+    return { assetId }
+}
+
+/**
+ * Creates a Core asset then registers it as an agent by sending registerIdentityV1
+ * directly with a placeholder URI. It uploads nothing, so tests using this helper
+ * run on localnet.
+ */
+export const createRegisteredAgentWithoutUpload = async (): Promise<{ assetId: string }> => {
+    const { stdout, stderr } = await runCli([
+        'core', 'asset', 'create',
+        '--name', 'Test Agent Asset',
+        '--uri', TEST_ASSET_URI,
+    ], ['\n'])
+
+    const assetId = extractAssetId(stripAnsi(stdout + stderr))
+    if (!assetId) throw new Error(`Could not extract asset ID from create output`)
+
+    // Without a commitment, umi simulates against finalized state, where the asset
+    // the CLI created a moment ago does not exist yet.
+    const umi = createUmi(TEST_RPC, { commitment: 'confirmed' })
+    const secretKey = new Uint8Array(JSON.parse(fs.readFileSync(KEYPAIR_PATH, 'utf-8')))
+    umi.use(keypairIdentity(umi.eddsa.createKeypairFromSecretKey(secretKey)))
+
+    await registerIdentityV1(umi, {
+        asset: publicKey(assetId),
+        agentRegistrationUri: 'https://example.com/agent.json',
+    }).sendAndConfirm(umi)
 
     return { assetId }
 }

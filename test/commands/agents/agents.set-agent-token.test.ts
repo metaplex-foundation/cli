@@ -48,6 +48,10 @@ const writeAssetSignerConfig = (assetId: string, signerPda: string): string => {
 
 describe('agents set-agent-token', () => {
 
+    before(async () => {
+        await runCli(['toolbox', 'sol', 'airdrop', '100', TEST_WALLET])
+    })
+
     it('fails when args are missing', async () => {
         try {
             await runCli(['agents', 'set-agent-token'])
@@ -78,17 +82,17 @@ describe('agents set-agent-token', () => {
         const { assetId } = await createRegisteredAgentWithoutUpload()
         const { genesisAddress, baseMint } = await createGenesisAccount()
 
-        const before = JSON.parse((await runCli(['agents', 'fetch', assetId, '--json'])).stdout)
-        expect(before.agentToken).to.equal(null)
+        const agentBefore = JSON.parse((await runCli(['agents', 'fetch', assetId, '--json'])).stdout)
+        expect(agentBefore.agentToken).to.equal(null)
 
-        const configPath = writeAssetSignerConfig(assetId, before.agentWallet)
+        const configPath = writeAssetSignerConfig(assetId, agentBefore.agentWallet)
         try {
             await runCliWithConfig(['agents', 'set-agent-token', assetId, genesisAddress], configPath)
         } finally {
             fs.unlinkSync(configPath)
         }
 
-        const after = JSON.parse((await runCli(['agents', 'fetch', assetId, '--json'])).stdout)
-        expect(after.agentToken).to.equal(baseMint)
+        const agentAfter = JSON.parse((await runCli(['agents', 'fetch', assetId, '--json'])).stdout)
+        expect(agentAfter.agentToken).to.equal(baseMint)
     })
 })

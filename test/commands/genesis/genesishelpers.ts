@@ -312,6 +312,7 @@ export {
     addLaunchPoolBucket,
     addPresaleBucket,
     addUnlockedBucket,
+    defaultEndBehavior,
     getGenesisTimestamps,
     getActiveClaimTimestamps,
     getValidatorUnixTime,

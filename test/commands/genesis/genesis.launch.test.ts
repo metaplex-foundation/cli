@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { runCli } from '../../runCli'
-import { stripAnsi, createGenesisAccount, addLaunchPoolBucket } from './genesishelpers'
+import { stripAnsi, createGenesisAccount, addLaunchPoolBucket, defaultEndBehavior } from './genesishelpers'
 
 /** Return an ISO timestamp offset from now by the given number of seconds. */
 function futureIso(offsetSeconds: number): string {
@@ -520,8 +520,10 @@ describe('genesis launch commands', () => {
                 '--claimStart', claimStart,
                 '--claimEnd', claimEnd,
                 '--claimSchedule', claimSchedule,
-                // Required since genesis#497; the destination only matters at finalize.
-                '--endBehavior', `${genesisAddress}:10000`,
+                // Required since genesis#497. Routes to unlocked bucket 0, which
+                // this test never adds; the CLI warns and the destination only
+                // matters at finalize.
+                '--endBehavior', defaultEndBehavior(genesisAddress),
             ]
 
             const { stdout, stderr, code } = await runCli(cliInput)

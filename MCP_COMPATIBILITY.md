@@ -133,6 +133,7 @@ Config commands (rpcs, wallets, explorer, storage) extend `Command` directly ins
 | `genesis bucket add-launch-pool` | Needs JSON Return | No | Returns null | |
 | `genesis bucket add-presale` | Needs JSON Return | No | Returns null | |
 | `genesis bucket add-unlocked` | Needs JSON Return | No | Returns null | |
+| `genesis bucket set-behaviors` | Ready | No | Returns genesis, bucket, signature, explorer | |
 | `genesis bucket fetch` | Needs JSON Return | No | Returns null | Should return bucket data |
 | `genesis presale claim` | Needs JSON Return | No | Returns null | |
 | `genesis presale deposit` | Needs JSON Return | No | Returns null | |

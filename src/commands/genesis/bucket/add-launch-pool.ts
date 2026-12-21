@@ -20,9 +20,11 @@ import { generateExplorerUrl } from '../../../explorers.js'
 import { txSignatureToString } from '../../../lib/util.js'
 import { validateSoftCap } from '../../../lib/genesis/softCap.js'
 import {
+  checkBehaviorDestinations,
   parseEndBehaviors,
   parseFailureReallocations,
   SaleBucketBehavior,
+  setBehaviorsCommand,
   validateFailureReallocation,
   validateQuoteRouting,
 } from '../../../lib/genesis/behaviors.js'
@@ -252,6 +254,11 @@ Optional floor and ceiling:
       // Parse extensions before any on-chain write so invalid JSON fails fast
       const extensions = buildExtensions(flags, parseLinearBpsSchedule, parseClaimSchedule, parseAllowlist)
 
+      // The program only checks destinations at finalize (269); check them now.
+      spinner.text = 'Checking destination buckets...'
+      const destinationWarnings = await checkBehaviorDestinations(this.context.umi, genesisAddress, endBehaviors)
+      for (const warning of destinationWarnings) this.warn(warning)
+
       // Transaction 1: Create the bucket with base fields only (fits in tx size limit)
       spinner.text = 'Creating launch pool bucket...'
       const baseTx = addLaunchPoolBucketV2Base(this.context.umi, {
@@ -325,8 +332,9 @@ Optional floor and ceiling:
       if (behaviorsError) {
         spinner.warn('Bucket created but failed to set end behaviors')
         this.warn(
-          `End behaviors were not set. Run setLaunchPoolBucketV2Behaviors manually for bucket ${bucketPda}.\n` +
-          `Error: ${behaviorsError instanceof Error ? behaviorsError.message : String(behaviorsError)}`
+          `End behaviors were not set for bucket ${bucketPda}, so the launch cannot be finalized yet.\n` +
+          `Error: ${behaviorsError instanceof Error ? behaviorsError.message : String(behaviorsError)}\n` +
+          `Retry with:\n  ${setBehaviorsCommand(String(genesisAddress), String(bucketPda), endBehaviors)}`
         )
       }
 

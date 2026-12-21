@@ -17,6 +17,7 @@ import {
   promptPresaleBucket,
   promptUnlockedBucket,
   promptSaleBucketRouting,
+  RoutingDestination,
   promptLaunchWizard,
   promptRegisterLaunch,
 } from './createGenesisWizardPrompt.js'
@@ -33,6 +34,8 @@ import {
   finalizeErrorHint,
   parseEndBehaviors,
   parseFailureReallocations,
+  SaleBucketBehavior,
+  setBehaviorsCommand,
   validateFailureReallocation,
   validateQuoteRouting,
 } from './behaviors.js'
@@ -183,6 +186,101 @@ export async function runApiWizard(
 }
 
 /* ------------------------------------------------------------------ */
+/*  Sale bucket routing                                                */
+/* ------------------------------------------------------------------ */
+
+export interface WizardSaleBucket {
+  kind: 'launch-pool' | 'presale'
+  label: string
+  bucketPda: string
+  threshold?: string
+}
+
+/**
+ * Why the user may not leave the bucket loop yet, or undefined if they may.
+ * Every sale bucket must route its proceeds to an unlocked bucket before the
+ * launch can finalize, so at least one unlocked bucket is required.
+ */
+export function bucketLoopExitBlocker(saleBucketCount: number, unlockedBucketCount: number): string | undefined {
+  if (saleBucketCount === 0 || unlockedBucketCount > 0) return undefined
+  return 'Add an unlocked bucket before finishing: every launch pool and presale must send its raised quote tokens ' +
+    'to an unlocked bucket, or the Genesis program refuses to finalize the launch.'
+}
+
+interface SpinnerLike {
+  fail: (text?: string) => unknown
+  start: (text?: string) => unknown
+  succeed: (text?: string) => unknown
+}
+
+export interface RouteSaleBucketsDeps {
+  prompt: (label: string, destinations: RoutingDestination[], hasThreshold: boolean) =>
+    Promise<{ quoteDestination: string; failureDestination?: string }>
+  setBehaviors: (kind: WizardSaleBucket['kind'], bucket: string, behaviors: SaleBucketBehavior[]) => Promise<string>
+  spinner: () => SpinnerLike
+}
+
+/**
+ * Wizard step: asks where each sale bucket's proceeds (and, with a threshold,
+ * its base tokens on failure) go, and sets the behaviors. Returns true when
+ * every sale bucket was routed. On failure it prints the set-behaviors command
+ * that fixes the bucket.
+ */
+export async function routeSaleBuckets(
+  genesisAccount: string,
+  saleBuckets: WizardSaleBucket[],
+  unlockedBuckets: RoutingDestination[],
+  logger: Pick<WizardLogger, 'log' | 'warn'>,
+  deps: RouteSaleBucketsDeps,
+): Promise<boolean> {
+  if (saleBuckets.length === 0) return true
+
+  if (unlockedBuckets.length === 0) {
+    logger.warn(
+      'Every launch pool and presale bucket must send its raised quote tokens to an unlocked bucket before the launch can be finalized, ' +
+      'and no unlocked bucket was added to receive them.',
+    )
+    for (const sale of saleBuckets) {
+      logger.log(`  Fix ${sale.label}: mplx genesis bucket add-unlocked ${genesisAccount} ..., then ` +
+        `mplx genesis bucket set-behaviors ${genesisAccount} --bucket ${sale.bucketPda} --endBehavior <UNLOCKED_BUCKET>:${FULL_BPS}` +
+        (sale.threshold ? ` --failureReallocation <UNLOCKED_BUCKET>:${FULL_BPS}` : ''))
+    }
+
+    return false
+  }
+
+  let complete = true
+  for (const sale of saleBuckets) {
+    const spinner = deps.spinner()
+    let behaviors: SaleBucketBehavior[] | undefined
+    try {
+      const routing = await deps.prompt(sale.label, unlockedBuckets, Boolean(sale.threshold))
+      const quoteRouting = parseEndBehaviors([`${routing.quoteDestination}:${FULL_BPS}`])
+      validateQuoteRouting(quoteRouting)
+      const failureReallocations = parseFailureReallocations(
+        routing.failureDestination ? [`${routing.failureDestination}:${FULL_BPS}`] : [],
+      )
+      validateFailureReallocation(sale.threshold, failureReallocations)
+      behaviors = [...quoteRouting, ...failureReallocations]
+
+      spinner.start(`Setting end behaviors for ${sale.label}...`)
+      const signature = await deps.setBehaviors(sale.kind, sale.bucketPda, behaviors)
+      spinner.succeed(`End behaviors set for ${sale.label} (${signature})`)
+    } catch (error) {
+      complete = false
+      spinner.fail(`Failed to set end behaviors for ${sale.label}`)
+      logger.warn(`Error: ${error instanceof Error ? error.message : String(error)}`)
+      logger.log(behaviors
+        ? `  Retry with: ${setBehaviorsCommand(genesisAccount, sale.bucketPda, behaviors)}`
+        : `  Fix with: mplx genesis bucket set-behaviors ${genesisAccount} --bucket ${sale.bucketPda} --endBehavior <UNLOCKED_BUCKET>:${FULL_BPS}` +
+          (sale.threshold ? ` --failureReallocation <UNLOCKED_BUCKET>:${FULL_BPS}` : ''))
+    }
+  }
+
+  return complete
+}
+
+/* ------------------------------------------------------------------ */
 /*  Manual Wizard                                                      */
 /* ------------------------------------------------------------------ */
 
@@ -230,14 +328,20 @@ export async function runManualWizard(
   // Sale buckets need their proceeds routed (and, with a threshold, a failure
   // reallocation) before the program will finalize; unlocked buckets are the
   // destinations offered for that.
-  const saleBuckets: { kind: 'launch-pool' | 'presale'; label: string; bucketPda: string; threshold?: string }[] = []
-  const unlockedBuckets: { label: string; address: string }[] = []
+  const saleBuckets: WizardSaleBucket[] = []
+  const unlockedBuckets: RoutingDestination[] = []
 
   // eslint-disable-next-line no-constant-condition
   while (true) {
     const choice = await promptBucketChoice()
 
-    if (choice === 'done') break
+    if (choice === 'done') {
+      const blocker = bucketLoopExitBlocker(saleBuckets.length, unlockedBuckets.length)
+      if (!blocker) break
+      logger.warn(blocker)
+      logger.log('')
+      continue
+    }
 
     const bucketSpinner = ora()
 
@@ -315,42 +419,19 @@ export async function runManualWizard(
   if (saleBuckets.length > 0) {
     logger.log('')
     logger.log('--- Step 3: Route Sale Proceeds ---')
-    if (unlockedBuckets.length === 0) {
-      routingComplete = false
-      logger.warn(
-        'Every launch pool and presale bucket must send its raised quote tokens to another bucket before the launch can be finalized, ' +
-        'and no unlocked bucket was added to receive them.',
-      )
-    } else {
-      for (const sale of saleBuckets) {
-        const routingSpinner = ora()
-        try {
-          const routing = await promptSaleBucketRouting(sale.label, unlockedBuckets, Boolean(sale.threshold))
-          const quoteRouting = parseEndBehaviors([`${routing.quoteDestination}:${FULL_BPS}`])
-          validateQuoteRouting(quoteRouting)
-          const failureReallocations = parseFailureReallocations(
-            routing.failureDestination ? [`${routing.failureDestination}:${FULL_BPS}`] : [],
-          )
-          validateFailureReallocation(sale.threshold, failureReallocations)
-
-          routingSpinner.start(`Setting end behaviors for ${sale.label}...`)
-          const signature = await setSaleBucketBehaviors(
-            ctx.umi,
-            ctx.identity,
-            ctx.payer,
-            publicKey(genesisAccountPda),
-            sale.kind,
-            publicKey(sale.bucketPda),
-            [...quoteRouting, ...failureReallocations],
-          )
-          routingSpinner.succeed(`End behaviors set for ${sale.label} (${signature})`)
-        } catch (error) {
-          routingComplete = false
-          routingSpinner.fail(`Failed to set end behaviors for ${sale.label}`)
-          logger.warn(`Error: ${error instanceof Error ? error.message : String(error)}`)
-        }
-      }
-    }
+    routingComplete = await routeSaleBuckets(genesisAccountPda, saleBuckets, unlockedBuckets, logger, {
+      prompt: promptSaleBucketRouting,
+      setBehaviors: (kind, bucket, behaviors) => setSaleBucketBehaviors(
+        ctx.umi,
+        ctx.identity,
+        ctx.payer,
+        publicKey(genesisAccountPda),
+        kind,
+        publicKey(bucket),
+        behaviors,
+      ),
+      spinner: () => ora(),
+    })
   }
 
   // Step 4: Optional finalize
@@ -360,7 +441,7 @@ export async function runManualWizard(
 
   if (totalBuckets > 0 && !routingComplete) {
     logger.log('Skipping finalize: not every sale bucket has its proceeds routed, so the program would refuse it.')
-    logger.log('Add buckets with routing using: mplx genesis bucket add-launch-pool ' + genesisAccountPda + ' --endBehavior <unlockedBucket>:10000')
+    logger.log('Fix each bucket with the set-behaviors command shown above, then run: mplx genesis finalize ' + genesisAccountPda)
   } else if (totalBuckets > 0) {
     const shouldFinalize = await confirm({ message: 'Finalize the Genesis account now?', default: true })
     if (shouldFinalize) {

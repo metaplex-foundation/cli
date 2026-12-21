@@ -12,7 +12,12 @@ import ora from 'ora'
 import { TransactionCommand } from '../../../TransactionCommand.js'
 import { generateExplorerUrl } from '../../../explorers.js'
 import { txSignatureToString } from '../../../lib/util.js'
-import { parseEndBehaviors, validateQuoteRouting } from '../../../lib/genesis/behaviors.js'
+import {
+  checkBehaviorDestinations,
+  parseEndBehaviors,
+  setBehaviorsCommand,
+  validateQuoteRouting,
+} from '../../../lib/genesis/behaviors.js'
 import umiSendAndConfirmTransaction from '../../../lib/umi/sendAndConfirm.js'
 
 export default class AddPresale extends TransactionCommand<typeof AddPresale> {
@@ -136,6 +141,11 @@ Genesis program refuses to finalize the launch.`
       const endBehaviors = parseEndBehaviors(flags.endBehavior)
       validateQuoteRouting(endBehaviors)
 
+      // The program only checks destinations at finalize (269); check them now.
+      spinner.text = 'Checking destination buckets...'
+      const destinationWarnings = await checkBehaviorDestinations(this.context.umi, genesisAddress, endBehaviors)
+      for (const warning of destinationWarnings) this.warn(warning)
+
       // Build the add presale bucket transaction
       spinner.text = 'Adding presale bucket...'
       const transaction = addPresaleBucketV2(this.context.umi, {
@@ -200,8 +210,9 @@ Genesis program refuses to finalize the launch.`
       if (behaviorsError) {
         spinner.warn('Bucket created but failed to set end behaviors')
         this.warn(
-          `End behaviors were not set. Run setPresaleBucketV2Behaviors manually for bucket ${bucketPda}.\n` +
-          `Error: ${behaviorsError instanceof Error ? behaviorsError.message : String(behaviorsError)}`
+          `End behaviors were not set for bucket ${bucketPda}, so the launch cannot be finalized yet.\n` +
+          `Error: ${behaviorsError instanceof Error ? behaviorsError.message : String(behaviorsError)}\n` +
+          `Retry with:\n  ${setBehaviorsCommand(String(genesisAddress), String(bucketPda), endBehaviors)}`
         )
       }
 

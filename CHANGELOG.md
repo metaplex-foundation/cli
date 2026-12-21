@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - Agent token launches from `mplx genesis launch create`. The Genesis API has refused them since 2026-12-14. If you pass `--agentAsset` or `--agentSetToken`, the command now stops with a message before any upload, network call or transaction. Both flags are hidden from help. The launch wizard, which `mplx genesis create --wizard` also uses, no longer asks about agents. `mplx genesis launch register` still accepts an agent in its launch config.
 
+### Fixed
+- `mplx agents set-agent-token` now succeeds in asset-signer mode. It used to send its transaction with the Asset Signer PDA as fee payer and only signer, which no key can sign, so every run failed with a signature verification error. It now wraps the instruction in a Core `execute` that the asset owner signs, as other commands do. Its help text named `config wallets add` flags that do not exist and now shows `mplx config wallets add my-agent --asset <ASSET>`.
+
 ## [Unreleased] - Core Candy Machine Implementation
 
 ### Added

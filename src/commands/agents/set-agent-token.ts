@@ -4,6 +4,7 @@ import ora from 'ora'
 import { publicKey } from '@metaplex-foundation/umi'
 import { generateExplorerUrl } from '../../explorers.js'
 import { TransactionCommand } from '../../TransactionCommand.js'
+import umiSendAndConfirmTransaction from '../../lib/umi/sendAndConfirm.js'
 import { txSignatureToString } from '../../lib/util.js'
 import { setAgentTokenV1 } from '@metaplex-foundation/mpl-agent-registry/dist/src/generated/identity/index.js'
 
@@ -16,7 +17,7 @@ export default class AgentsSetAgentToken extends TransactionCommand<typeof Agent
 
   The authority must be the asset's Asset Signer PDA, so this command must
   be run in asset-signer mode. Configure with:
-    mplx config wallets add --name my-agent --type asset-signer --asset <ASSET>
+    mplx config wallets add my-agent --asset <ASSET>
     mplx config wallets set my-agent
 
   The agent token can only be set once per identity.
@@ -42,18 +43,18 @@ export default class AgentsSetAgentToken extends TransactionCommand<typeof Agent
 
     const spinner = ora('Setting agent token...').start()
 
-    let tx
+    let result
     try {
-      tx = await setAgentTokenV1(umi, {
+      result = await umiSendAndConfirmTransaction(umi, setAgentTokenV1(umi, {
         asset: assetPk,
         genesisAccount: genesisPk,
-      }).sendAndConfirm(umi)
+      }))
     } catch (err) {
       spinner.fail('Failed to set agent token')
       throw err
     }
 
-    const signature = txSignatureToString(tx.signature)
+    const signature = txSignatureToString(result.transaction.signature as Uint8Array)
 
     spinner.succeed('Agent token set successfully')
 

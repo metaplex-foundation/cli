@@ -1,5 +1,7 @@
 import { Args } from '@oclif/core'
 
+import type AssetUpdate from '../asset/update.js'
+
 import { TransactionCommand } from '../../../TransactionCommand.js'
 
 export default class CollectionAdd extends TransactionCommand<typeof CollectionAdd> {
@@ -28,6 +30,6 @@ export default class CollectionAdd extends TransactionCommand<typeof CollectionA
     if (configPath) argv.push('--config', configPath)
     if (logLevel) argv.push('--log-level', logLevel)
 
-    return this.config.runCommand('core:asset:update', argv)
+    return this.config.runCommand<Awaited<ReturnType<AssetUpdate['run']>>>('core:asset:update', argv)
   }
 }

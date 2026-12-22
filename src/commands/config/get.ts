@@ -20,7 +20,7 @@ export default class ConfigGetCommand extends Command {
   static override flags = {
     config: Flags.file({ char: 'c', description: 'path to config file. Default is ~/.config/mplx/config.json' }),
   }
-  public async run(): Promise<{ key: string; value: unknown }> {
+  public async run(): Promise<{ key: string; value: null | string }> {
     const { flags, args } = await this.parse(ConfigGetCommand);
     const { key } = args;
 
@@ -28,7 +28,7 @@ export default class ConfigGetCommand extends Command {
 
     const config = readConfig(path);
 
-    const value = (config as any)[key] ?? null;
+    const value = config[key as 'commitment' | 'keypair' | 'payer' | 'rpcUrl'] ?? null;
 
     this.log(`${key}: ${value}`);
 

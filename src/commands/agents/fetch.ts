@@ -69,9 +69,9 @@ export default class AgentsFetch extends BaseCommand<typeof AgentsFetch> {
     const [walletPda] = findAssetSignerPda(umi, { asset: assetPk })
 
     // Extract agent identity plugin data from the asset
-    const agentPlugin = (asset as any).agentIdentities?.[0]
+    const agentPlugin = asset.agentIdentities?.[0]
 
-    const result: Record<string, unknown> = {
+    const result = {
       registered: true,
       agentAsset: args.agentAsset,
       owner: asset.owner.toString(),

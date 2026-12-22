@@ -34,6 +34,50 @@ function formatCondition(condition: { __kind: string; time?: bigint }): string {
   return `${condition.__kind}`
 }
 
+interface BucketResultBase {
+  address: string
+  baseTokenAllocation: string
+  baseTokenBalance: string
+  bucketIndex: number
+  explorer: string
+  genesisAccount: string
+}
+
+interface BondingCurveBucketResult extends BucketResultBase {
+  baseReserves: string
+  creatorFeeAccrued: string
+  creatorFeeClaimed: string
+  currentPrice: string
+  currentPriceQuotePerBase: string
+  fillPercentage: number
+  firstBuyPending: boolean
+  quoteReserves: string
+  quoteTokenDepositTotal: string
+  soldOut: boolean
+  swappable: boolean
+  type: 'bonding-curve'
+  virtualSol: string
+  virtualTokens: string
+}
+
+interface LaunchPoolBucketResult extends BucketResultBase {
+  type: 'launch-pool'
+}
+
+interface PresaleBucketResult extends BucketResultBase {
+  allocationQuoteTokenCap: string
+  type: 'presale'
+}
+
+interface UnlockedBucketResult extends BucketResultBase {
+  amountClaimed: string
+  claimCount: number
+  recipient: string
+  type: 'unlocked'
+}
+
+type BucketFetchResult = BondingCurveBucketResult | LaunchPoolBucketResult | PresaleBucketResult | UnlockedBucketResult
+
 export default class BucketFetch extends BaseCommand<typeof BucketFetch> {
   static override args = {
     genesis: Args.string({
@@ -128,7 +172,7 @@ all known types at the given index.`
       safeFetchUnlockedBucketV2(this.context.umi, findUnlockedBucketV2Pda(this.context.umi, { bucketIndex, genesisAccount: genesisAddress })[0]),
     ])
 
-    const found: { fn: () => Promise<unknown>; type: string }[] = []
+    const found: { fn: () => Promise<BucketFetchResult>; type: string }[] = []
     if (bc) found.push({ fn: () => this.fetchBondingCurveBucket(genesisAddress, bucketIndex, spinner), type: 'bonding-curve' })
     if (lp) found.push({ fn: () => this.fetchLaunchPoolBucket(genesisAddress, bucketIndex, spinner), type: 'launch-pool' })
     if (pre) found.push({ fn: () => this.fetchPresaleBucket(genesisAddress, bucketIndex, spinner), type: 'presale' })
@@ -145,7 +189,7 @@ all known types at the given index.`
 
     // Multiple bucket types at the same index — show all
     spinner.succeed(`Found ${found.length} buckets at index ${bucketIndex}`)
-    const results: unknown[] = await Promise.all(found.map(async ({ fn }) => {
+    const results = await Promise.all(found.map(async ({ fn }) => {
       const result = await fn()
       this.log('')
       return result
@@ -154,7 +198,7 @@ all known types at the given index.`
     return results
   }
 
-  private async fetchBondingCurveBucket(genesisAddress: ReturnType<typeof publicKey>, bucketIndex: number, spinner: ReturnType<typeof ora>) {
+  private async fetchBondingCurveBucket(genesisAddress: ReturnType<typeof publicKey>, bucketIndex: number, spinner: ReturnType<typeof ora>): Promise<BondingCurveBucketResult> {
     const [bucketPda] = findBondingCurveBucketV2Pda(this.context.umi, {
       bucketIndex,
       genesisAccount: genesisAddress,
@@ -251,7 +295,7 @@ all known types at the given index.`
     }
   }
 
-  private async fetchLaunchPoolBucket(genesisAddress: ReturnType<typeof publicKey>, bucketIndex: number, spinner: ReturnType<typeof ora>) {
+  private async fetchLaunchPoolBucket(genesisAddress: ReturnType<typeof publicKey>, bucketIndex: number, spinner: ReturnType<typeof ora>): Promise<LaunchPoolBucketResult> {
     const [bucketPda] = findLaunchPoolBucketV2Pda(this.context.umi, {
       bucketIndex,
       genesisAccount: genesisAddress,
@@ -319,7 +363,7 @@ all known types at the given index.`
     }
   }
 
-  private async fetchPresaleBucket(genesisAddress: ReturnType<typeof publicKey>, bucketIndex: number, spinner: ReturnType<typeof ora>) {
+  private async fetchPresaleBucket(genesisAddress: ReturnType<typeof publicKey>, bucketIndex: number, spinner: ReturnType<typeof ora>): Promise<PresaleBucketResult> {
     const [bucketPda] = findPresaleBucketV2Pda(this.context.umi, {
       bucketIndex,
       genesisAccount: genesisAddress,
@@ -386,7 +430,7 @@ all known types at the given index.`
     }
   }
 
-  private async fetchUnlockedBucket(genesisAddress: ReturnType<typeof publicKey>, bucketIndex: number, spinner: ReturnType<typeof ora>) {
+  private async fetchUnlockedBucket(genesisAddress: ReturnType<typeof publicKey>, bucketIndex: number, spinner: ReturnType<typeof ora>): Promise<UnlockedBucketResult> {
     const [bucketPda] = findUnlockedBucketV2Pda(this.context.umi, {
       bucketIndex,
       genesisAccount: genesisAddress,

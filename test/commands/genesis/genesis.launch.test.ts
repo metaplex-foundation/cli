@@ -2,6 +2,7 @@ import { expect } from 'chai'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { expectRefusedByStub, GenesisApiStub, startGenesisApiStub } from '../../helpers/genesis-api-stub'
 import { runCli } from '../../runCli'
 import { stripAnsi, createGenesisAccount, addLaunchPoolBucket } from './genesishelpers'
 
@@ -11,11 +12,22 @@ function futureIso(offsetSeconds: number): string {
 }
 
 describe('genesis launch commands', () => {
+    // Every command that reaches the Genesis API gets --apiUrl pointing here.
+    let stub: GenesisApiStub
 
     before(async () => {
+        stub = await startGenesisApiStub()
         await runCli(["toolbox", "sol", "airdrop", "100", "TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx"])
         await new Promise(resolve => setTimeout(resolve, 10000))
         await runCli(['toolbox', 'sol', 'wrap', '50'])
+    })
+
+    after(async () => {
+        await stub.close()
+    })
+
+    beforeEach(() => {
+        stub.requests.length = 0
     })
 
     describe('genesis launch create', () => {
@@ -178,14 +190,15 @@ describe('genesis launch commands', () => {
                     '--raydiumLiquidityBps', '5000',
                     '--fundsRecipient', 'TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx',
                     '--lockedAllocations', tmpFile,
+                    '--apiUrl', stub.url,
                 ]
 
                 await runCli(cliInput)
-                expect.fail('Should have thrown an API error (API not available on localnet)')
+                expect.fail('Should have thrown the stub API error')
             } catch (error) {
-                // Should get past file parsing and validation, then fail at the API call
-                const msg = (error as Error).message
-                expect(msg).to.contain('Failed')
+                // Should get past file parsing and validation, then send the allocations to the API
+                const body = expectRefusedByStub(stub, error, '/v1/launches/create')
+                expect(JSON.stringify(body)).to.contain('Team')
             } finally {
                 fs.unlinkSync(tmpFile)
             }
@@ -206,20 +219,21 @@ describe('genesis launch commands', () => {
                 '--raiseGoal', '200',
                 '--raydiumLiquidityBps', '5000',
                 '--fundsRecipient', 'TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx',
+                '--apiUrl', stub.url,
             ]
 
             try {
                 await runCli(cliInput)
-                expect.fail('Should have thrown an API error (API not available on localnet)')
+                expect.fail('Should have thrown the stub API error')
             } catch (error) {
                 // Should get past flag parsing and validation (including metadata),
-                // then fail at the API call
-                const msg = (error as Error).message
-                expect(msg).to.contain('Failed')
+                // then send the metadata to the API
+                const body = expectRefusedByStub(stub, error, '/v1/launches/create')
+                expect(JSON.stringify(body)).to.contain('https://t.me/testproject')
             }
         })
 
-        it('calls the Genesis API with valid flags (expects API error since API is not local)', async () => {
+        it('calls the Genesis API with valid flags', async () => {
             const cliInput = [
                 'genesis', 'launch', 'create',
                 '--name', 'My Token',
@@ -230,16 +244,17 @@ describe('genesis launch commands', () => {
                 '--raiseGoal', '200',
                 '--raydiumLiquidityBps', '5000',
                 '--fundsRecipient', 'TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx',
+                '--apiUrl', stub.url,
             ]
 
             try {
                 await runCli(cliInput)
-                expect.fail('Should have thrown an API error (API not available on localnet)')
+                expect.fail('Should have thrown the stub API error')
             } catch (error) {
                 // The command should get past flag parsing and validation,
-                // then fail at the API call
-                const msg = (error as Error).message
-                expect(msg).to.contain('Failed')
+                // then call the API
+                const body = expectRefusedByStub(stub, error, '/v1/launches/create')
+                expect(JSON.stringify(body)).to.contain('My Token')
             }
         })
 
@@ -250,16 +265,16 @@ describe('genesis launch commands', () => {
                 '--name', 'My Meme',
                 '--symbol', 'MEME',
                 '--image', 'https://gateway.irys.xyz/abc123',
+                '--apiUrl', stub.url,
             ]
 
             try {
                 await runCli(cliInput)
-                expect.fail('Should have thrown an API error (API not available on localnet)')
+                expect.fail('Should have thrown the stub API error')
             } catch (error) {
                 // Should get past flag parsing (no launchpool-only flags needed),
-                // then fail at the API call
-                const msg = (error as Error).message
-                expect(msg).to.contain('Failed')
+                // then call the API
+                expectRefusedByStub(stub, error, '/v1/launches/create')
             }
         })
 
@@ -275,14 +290,14 @@ describe('genesis launch commands', () => {
                 '--quoteMint', 'USDC',
                 '--creatorFeeWallet', 'TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx',
                 '--firstBuyAmount', '0.1',
+                '--apiUrl', stub.url,
             ]
 
             try {
                 await runCli(cliInput)
-                expect.fail('Should have thrown an API error (API not available on localnet)')
+                expect.fail('Should have thrown the stub API error')
             } catch (error) {
-                const msg = (error as Error).message
-                expect(msg).to.contain('Failed')
+                expectRefusedByStub(stub, error, '/v1/launches/create')
             }
         })
 
@@ -396,7 +411,7 @@ describe('genesis launch commands', () => {
             }
         })
 
-        it('calls the Genesis API with valid input (expects API error since API is not local)', async () => {
+        it('calls the Genesis API with valid input', async () => {
             const tmpConfig = path.join(os.tmpdir(), `test-launch-config-register-${process.pid}.json`)
             fs.writeFileSync(tmpConfig, JSON.stringify({
                 wallet: 'TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx',
@@ -418,13 +433,14 @@ describe('genesis launch commands', () => {
                     'genesis', 'launch', 'register',
                     '11111111111111111111111111111111',
                     '--launchConfig', tmpConfig,
+                    '--apiUrl', stub.url,
                 ]
 
                 await runCli(cliInput)
-                expect.fail('Should have thrown an API error')
+                expect.fail('Should have thrown the stub API error')
             } catch (error) {
-                const msg = (error as Error).message
-                expect(msg).to.contain('Failed')
+                const body = expectRefusedByStub(stub, error, '/v1/launches/register')
+                expect(body.genesisAccount).to.equal('11111111111111111111111111111111')
             } finally {
                 fs.unlinkSync(tmpConfig)
             }
@@ -454,7 +470,7 @@ describe('genesis launch commands', () => {
             }
         })
 
-        it('accepts bondingCurve launchType in config (expects API error since API is not local)', async () => {
+        it('accepts bondingCurve launchType in config (reaches API call)', async () => {
             const tmpConfig = path.join(os.tmpdir(), `test-launch-config-meme-${process.pid}.json`)
             fs.writeFileSync(tmpConfig, JSON.stringify({
                 wallet: 'TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx',
@@ -470,12 +486,12 @@ describe('genesis launch commands', () => {
                     'genesis', 'launch', 'register',
                     '11111111111111111111111111111111',
                     '--launchConfig', tmpConfig,
+                    '--apiUrl', stub.url,
                 ])
-                expect.fail('Should have thrown an API error')
+                expect.fail('Should have thrown the stub API error')
             } catch (error) {
-                // Should get past validation and fail at the API call
-                const msg = (error as Error).message
-                expect(msg).to.contain('Failed')
+                // Should get past validation and call the API
+                expectRefusedByStub(stub, error, '/v1/launches/register')
             } finally {
                 fs.unlinkSync(tmpConfig)
             }

@@ -3,15 +3,27 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { expectRefusedByStub, GenesisApiStub, startGenesisApiStub } from '../../helpers/genesis-api-stub'
 import { runCli } from '../../runCli'
 import { createGenesisAccount } from './genesishelpers'
 
 describe('genesis swap and bonding curve commands', () => {
+    // Every command that reaches the Genesis API gets --apiUrl pointing here.
+    let stub: GenesisApiStub
 
     before(async () => {
+        stub = await startGenesisApiStub()
         await runCli(['toolbox', 'sol', 'airdrop', '100', 'TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx'])
         await new Promise<void>(resolve => { setTimeout(resolve, 5000) })
         await runCli(['toolbox', 'sol', 'wrap', '50'])
+    })
+
+    after(async () => {
+        await stub.close()
+    })
+
+    beforeEach(() => {
+        stub.requests.length = 0
     })
 
     describe('genesis swap flag validation', () => {
@@ -163,13 +175,14 @@ describe('genesis swap and bonding curve commands', () => {
                     '--image', 'https://gateway.irys.xyz/abc123',
                     '--creatorWallet', 'TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx',
                     '--twitterVerificationToken', 'test-token-123',
+                    '--apiUrl', stub.url,
                 ])
-                expect.fail('Should have thrown an API error (API not available on localnet)')
+                expect.fail('Should have thrown the stub API error')
             } catch (error) {
-                // Should get past flag validation and fail at API call
-                const msg = (error as Error).message
-                expect(msg).to.contain('Failed')
-                expect(msg).to.not.contain('--creatorWallet must be a valid public key')
+                // Should get past flag validation and call the API. The stub refuses the
+                // create, so the registration fields (sent on register) never leave.
+                const body = expectRefusedByStub(stub, error, '/v1/launches/create')
+                expect(JSON.stringify(body)).to.contain('TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx')
             }
         })
     })
@@ -217,12 +230,13 @@ describe('genesis swap and bonding curve commands', () => {
                     '--launchConfig', tmpFile,
                     '--creatorWallet', 'TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx',
                     '--twitterVerificationToken', 'test-token-123',
+                    '--apiUrl', stub.url,
                 ])
-                expect.fail('Should have thrown an API error')
+                expect.fail('Should have thrown the stub API error')
             } catch (error) {
-                const msg = (error as Error).message
-                expect(msg).to.contain('Failed')
-                expect(msg).to.not.contain('--creatorWallet must be a valid public key')
+                const body = expectRefusedByStub(stub, error, '/v1/launches/register')
+                expect(body.creatorWallet).to.equal('TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx')
+                expect(body.twitterVerificationToken).to.equal('test-token-123')
             } finally {
                 fs.unlinkSync(tmpFile)
             }

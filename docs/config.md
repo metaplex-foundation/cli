@@ -5,8 +5,13 @@ The `config` commands allow you to manage your CLI configuration settings, inclu
 ## Command Structure
 
 ```bash
-mplx config <object> <command> [options]
+mplx config                               # view the configuration
+mplx config get <key>                     # read one value
+mplx config set <key> <value>             # change one value
+mplx config <topic> <command> [arguments] # manage rpcs, wallets, explorer or storage
 ```
+
+`<key>` is one of `rpcUrl`, `commitment`, `payer` or `keypair`.
 
 ## Available Commands
 
@@ -102,7 +107,7 @@ The CLI configuration is stored in `~/.config/mplx/config.json` with the followi
       "endpoint": "https://devnet.helius-rpc.com/?api-key=<key>"
     },
     {
-      "name": "quicknode",
+      "name": "devnet",
       "endpoint": "https://api.devnet.solana.com"
     }
   ]
@@ -117,18 +122,22 @@ The CLI provides wizard-based configuration for easier setup:
 ```bash
 $ mplx config rpcs set
 
-? Select an RPC (Use arrow keys)
-❯ helius     https://devnet.helius-rpc.com/?api-key=<key>
-  quicknode  https://api.devnet.solana.com
+? Select an RPC endpoint
+❯ helius
+  devnet
+
+↑↓ navigate • ⏎ select
 ```
 
 ### Wallet Selection
 ```bash
 $ mplx config wallets set
 
-? Select a wallet (Use arrow keys)
-❯ dev1    FZp4xyJxaJT3EtMHLxLF1QEKVqrqT5okPwt1F9ZK6TGf
-  dev2    BKWPSxcQZ1RxQZdEpVfycwsQQpdGwZdx5SJYZHGqE7s5
+? Select a wallet
+❯ dev1
+  dev2
+
+↑↓ navigate • ⏎ select
 ```
 
 ## Best Practices

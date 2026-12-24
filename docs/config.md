@@ -5,8 +5,13 @@ The `config` commands allow you to manage your CLI configuration settings, inclu
 ## Command Structure
 
 ```bash
-mplx config <object> <command> [options]
+mplx config                               # view the configuration
+mplx config get <key>                     # read one value
+mplx config set <key> <value>             # change one value
+mplx config <topic> <command> [arguments] # manage rpcs, wallets, explorer or storage
 ```
+
+`<key>` is one of `rpcUrl`, `commitment`, `payer` or `keypair`.
 
 ## Available Commands
 
@@ -20,48 +25,59 @@ mplx config
 ### RPC Management
 
 ```bash
-# Add a new RPC endpoint
+# Save an RPC endpoint under a name
 mplx config rpcs add <name> <url>
-  Example: mplx config rpcs add helius https://devnet.helius-rpc.com/?api-key=<key>
+  Example: mplx config rpcs add helius "https://devnet.helius-rpc.com/?api-key=<key>"
 
-# List all configured RPCs
-mplx config rpcs list
+# Make a saved RPC active
+mplx config rpcs set <name>
+  Example: mplx config rpcs set helius
 
-# Set active RPC (interactive)
+# Choose from your saved RPCs (interactive)
 mplx config rpcs set
   # Opens interactive prompt to select from available RPCs
 
-# Set RPC directly
-mplx config rpcs set --url <url>
+# List all saved RPCs
+mplx config rpcs list
+```
+
+As a one-off shortcut, you can set the active endpoint by URL without saving it under a name:
+
+```bash
+mplx config set rpcUrl <url>
 ```
 
 ### Wallet Management
 
 ```bash
-# Add/Set a new wallet
-mplx config wallets set <name> <path>
-  Example: mplx config wallets set dev1 ~/.config/solana/dev1.json
+# Add a new wallet
+mplx config wallets add <name> <path>
+  Example: mplx config wallets add dev1 ~/.config/solana/dev1.json
 
 # List all configured wallets
 mplx config wallets list
+
+# Set active wallet by name
+mplx config wallets set <name>
+  Example: mplx config wallets set dev1
 
 # Set active wallet (interactive)
 mplx config wallets set
   # Opens interactive prompt to select from available wallets
 
-# Set wallet directly
-mplx config wallets set --path <path>
+# Use a keypair file without adding it as a wallet
+mplx config set keypair <path>
 ```
 
 ### Explorer Configuration
 
 ```bash
-# Set preferred explorer
-mplx config explorer set <explorer>
-  Supported: solscan, solanaFm, solanaExplorer
+# Set preferred explorer (interactive)
+mplx config explorer set
+  # Opens interactive prompt: Solana Explorer, Solscan or Solana FM
 
-# View current explorer setting
-mplx config explorer get
+# View current explorer setting (shown with the rest of the configuration)
+mplx config
 ```
 
 ## Configuration File
@@ -73,15 +89,28 @@ The CLI configuration is stored in `~/.config/mplx/config.json` with the followi
   "keypair": "/home/user/.config/solana/dev1.json",
   "rpcUrl": "https://api.devnet.solana.com",
   "explorer": "solscan",
-  "wallets": {
-    "default": "dev1",
-    "dev1": "/home/user/.config/solana/dev1.json",
-    "dev2": "/home/user/.config/solana/dev2.json"
-  },
-  "rpcs": {
-    "helius": "https://devnet.helius-rpc.com/?api-key=<key>",
-    "quicknode": "https://api.devnet.solana.com"
-  }
+  "wallets": [
+    {
+      "name": "dev1",
+      "address": "FZp4xyJxaJT3EtMHLxLF1QEKVqrqT5okPwt1F9ZK6TGf",
+      "path": "/home/user/.config/solana/dev1.json"
+    },
+    {
+      "name": "dev2",
+      "address": "BKWPSxcQZ1RxQZdEpVfycwsQQpdGwZdx5SJYZHGqE7s5",
+      "path": "/home/user/.config/solana/dev2.json"
+    }
+  ],
+  "rpcs": [
+    {
+      "name": "helius",
+      "endpoint": "https://devnet.helius-rpc.com/?api-key=<key>"
+    },
+    {
+      "name": "devnet",
+      "endpoint": "https://api.devnet.solana.com"
+    }
+  ]
 }
 ```
 
@@ -93,18 +122,22 @@ The CLI provides wizard-based configuration for easier setup:
 ```bash
 $ mplx config rpcs set
 
-? Select an RPC (Use arrow keys)
-❯ helius     https://devnet.helius-rpc.com/?api-key=<key>
-  quicknode  https://api.devnet.solana.com
+? Select an RPC endpoint
+❯ helius
+  devnet
+
+↑↓ navigate • ⏎ select
 ```
 
 ### Wallet Selection
 ```bash
 $ mplx config wallets set
 
-? Select a wallet (Use arrow keys)
-❯ dev1    FZp4xyJxaJT3EtMHLxLF1QEKVqrqT5okPwt1F9ZK6TGf
-  dev2    BKWPSxcQZ1RxQZdEpVfycwsQQpdGwZdx5SJYZHGqE7s5
+? Select a wallet
+❯ dev1
+  dev2
+
+↑↓ navigate • ⏎ select
 ```
 
 ## Best Practices

@@ -57,6 +57,12 @@ export type ConfigJson = {
   activeWallet?: string
 }
 
+export type ConfigRow = {
+  key: keyof ConfigJson
+  source: 'default' | 'file' | 'unset'
+  value: unknown
+}
+
 export type AssetSignerInfo = {
   asset: string
 }
@@ -155,6 +161,14 @@ export function consolidateConfigs<T>(...configs: Partial<ConfigJson>[]): Config
     return acc
   }, {} as ConfigJson)
 }
+
+// Same rule as consolidateConfigs: only `undefined` falls back to the default.
+export const getConfigRows = (stored: ConfigJson, defaults: ConfigJson): ConfigRow[] =>
+  CONFIG_KEYS.map((key) => {
+    if (stored[key] !== undefined) return { key, source: 'file', value: stored[key] }
+    if (defaults[key] !== undefined) return { key, source: 'default', value: defaults[key] }
+    return { key, source: 'unset', value: undefined }
+  })
 
 /**
  * Resolves the active wallet from config. Returns the wallet entry if an

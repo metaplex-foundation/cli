@@ -78,7 +78,7 @@ export default class AssetBurn extends TransactionCommand<typeof AssetBurn> {
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(AssetBurn)
 
     const { umi, explorer, chain } = this.context

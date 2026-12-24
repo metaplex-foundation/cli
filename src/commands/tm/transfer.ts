@@ -32,7 +32,7 @@ export default class TmTransfer extends TransactionCommand<typeof TmTransfer> {
         destination: Args.string({ description: 'Destination wallet address', required: true }),
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args } = await this.parse(TmTransfer)
         const { umi, explorer, chain } = this.context
 

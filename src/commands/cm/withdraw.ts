@@ -51,7 +51,7 @@ export default class CmWithdraw extends TransactionCommand<typeof CmWithdraw> {
         })
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(CmWithdraw)
         const { umi, explorer, chain } = this.context
 

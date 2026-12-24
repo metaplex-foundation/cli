@@ -18,7 +18,7 @@ export default class ConfigWalletSetCommand extends Command {
     })
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
 
     const {flags, args} = await this.parse(ConfigWalletSetCommand)
 

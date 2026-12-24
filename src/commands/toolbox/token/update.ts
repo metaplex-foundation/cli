@@ -50,7 +50,7 @@ export default class ToolboxTokenUpdate extends TransactionCommand<typeof Toolbo
     }
 
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(ToolboxTokenUpdate)
 
         const { umi } = this.context
@@ -108,7 +108,7 @@ export default class ToolboxTokenUpdate extends TransactionCommand<typeof Toolbo
         return result.status === 0
     }
 
-    private async interactiveUpdate(umi: Umi, mint: string): Promise<unknown> {
+    private async interactiveUpdate(umi: Umi, mint: string) {
         // Fetch the digital asset
         const fetchSpinner = ora('Fetching token data...').start()
         const originalToken = await fetchDigitalAsset(umi, publicKey(mint)).catch((err) => {
@@ -208,7 +208,7 @@ export default class ToolboxTokenUpdate extends TransactionCommand<typeof Toolbo
     }
 
 
-    private async updateToken(umi: Umi, input: { mint: string, name?: string, description?: string, image?: string, symbol?: string }): Promise<unknown> {
+    private async updateToken(umi: Umi, input: { mint: string, name?: string, description?: string, image?: string, symbol?: string }) {
 
         const originalToken = await fetchDigitalAsset(umi, publicKey(input.mint))
 

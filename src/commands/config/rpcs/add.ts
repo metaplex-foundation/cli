@@ -23,7 +23,7 @@ export default class ConfigRPCAddCommand extends Command {
     '<%= config.bin %> <%= command.id %> mainnet https://api.mainnet-beta.solana.com',
   ]
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const {flags, args} = await this.parse(ConfigRPCAddCommand)
 
     // Validate name (removed character limit for MCP compatibility)

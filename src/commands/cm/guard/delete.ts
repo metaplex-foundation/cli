@@ -38,7 +38,7 @@ export default class CmGuardDelete extends TransactionCommand<typeof CmGuardDele
         }),
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { flags } = await this.parse(CmGuardDelete)
         const { umi } = this.context
 

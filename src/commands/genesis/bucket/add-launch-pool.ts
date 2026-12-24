@@ -124,7 +124,7 @@ Optional floor and ceiling:
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(AddLaunchPool)
     const spinner = ora('Adding launch pool bucket...').start()
 

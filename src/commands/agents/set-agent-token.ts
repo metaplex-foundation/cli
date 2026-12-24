@@ -34,7 +34,7 @@ export default class AgentsSetAgentToken extends TransactionCommand<typeof Agent
     genesis: Args.string({ description: 'The Genesis account address for the token launch', required: true }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args } = await this.parse(AgentsSetAgentToken)
     const { umi, explorer, chain } = this.context
 

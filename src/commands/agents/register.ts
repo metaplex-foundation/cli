@@ -202,7 +202,7 @@ export default class AgentsRegister extends TransactionCommand<typeof AgentsRegi
     return { uri, document: doc }
   }
 
-  private async runOnChain(args: Record<string, any>, flags: Record<string, any>): Promise<unknown> {
+  private async runOnChain(args: Record<string, any>, flags: Record<string, any>) {
     const { umi, explorer, chain } = this.context
 
     // Determine asset address
@@ -293,7 +293,7 @@ export default class AgentsRegister extends TransactionCommand<typeof AgentsRegi
 
   // ─── API path ─────────────────────────────────────────────────────────────
 
-  private async runApi(flags: Record<string, any>): Promise<unknown> {
+  private async runApi(flags: Record<string, any>) {
     const { umi, explorer, chain } = this.context
 
     if (!flags.name) {
@@ -383,7 +383,7 @@ export default class AgentsRegister extends TransactionCommand<typeof AgentsRegi
 
   // ─── Entry point ──────────────────────────────────────────────────────────
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(AgentsRegister)
 
     // These workflows require the direct IX path

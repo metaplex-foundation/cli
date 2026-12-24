@@ -56,7 +56,7 @@ The program derives the amount, so there is no amount flag.`
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(GenesisRefund)
     const spinner = ora('Processing refund...').start()
 

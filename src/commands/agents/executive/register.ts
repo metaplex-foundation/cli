@@ -19,7 +19,7 @@ export default class AgentsExecutiveRegister extends TransactionCommand<typeof A
 
   static override usage = 'agents executive register'
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { umi, explorer, chain, signer } = this.context
 
     const spinner = ora('Registering executive profile...').start()

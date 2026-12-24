@@ -1,5 +1,7 @@
 import { Args } from '@oclif/core'
 
+import type AssetUpdate from '../asset/update.js'
+
 import { TransactionCommand } from '../../../TransactionCommand.js'
 
 export default class CollectionAdd extends TransactionCommand<typeof CollectionAdd> {
@@ -14,7 +16,7 @@ export default class CollectionAdd extends TransactionCommand<typeof CollectionA
     asset: Args.string({ description: 'Asset to add to the collection', required: true }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args } = await this.parse(CollectionAdd)
     const { rpc, keypair, payer, commitment, config: configPath, 'log-level': logLevel } = this.flags as Record<string, string | undefined>
 
@@ -28,6 +30,6 @@ export default class CollectionAdd extends TransactionCommand<typeof CollectionA
     if (configPath) argv.push('--config', configPath)
     if (logLevel) argv.push('--log-level', logLevel)
 
-    return this.config.runCommand('core:asset:update', argv)
+    return this.config.runCommand<Awaited<ReturnType<AssetUpdate['run']>>>('core:asset:update', argv)
   }
 }

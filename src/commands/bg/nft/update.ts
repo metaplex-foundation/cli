@@ -334,7 +334,7 @@ cNFTs, leaf verification uses getAssetWithProof.currentMetadata (or DAS _raw).`
     }
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(BgNftUpdate)
     const { explorer, chain } = this.context
 

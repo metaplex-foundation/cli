@@ -51,7 +51,7 @@ Requirements:
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(GenesisClaimUnlocked)
     const spinner = ora('Processing claim...').start()
 

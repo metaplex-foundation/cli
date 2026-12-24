@@ -11,7 +11,7 @@ export default class ConfigStorageSet extends Command {
 
     static override description = 'Set a new active storage provider from a list of storage providers'
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { flags, args } = await this.parse(ConfigStorageSet)
         const path = flags.config ?? getDefaultConfigPath()
 

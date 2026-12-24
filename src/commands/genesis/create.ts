@@ -102,7 +102,7 @@ Use --wizard for an interactive guided setup.`
 
   static override usage = 'genesis create [FLAGS]'
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags } = await this.parse(GenesisCreate)
 
     if (flags.wizard) {
@@ -225,7 +225,7 @@ Use --wizard for an interactive guided setup.`
   /*  Wizard                                                             */
   /* ------------------------------------------------------------------ */
 
-  private async runWizard(flags: { apiUrl?: string }): Promise<unknown> {
+  private async runWizard(flags: { apiUrl?: string }) {
     this.log('')
     this.log('============================================')
     this.log('  Genesis Launch Wizard')

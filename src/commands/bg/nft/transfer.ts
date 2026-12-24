@@ -34,7 +34,7 @@ Note: The current owner (or their delegate) must be the signer.`
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args } = await this.parse(BgNftTransfer)
     const { umi, explorer } = this.context
 

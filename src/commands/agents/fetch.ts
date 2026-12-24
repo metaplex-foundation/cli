@@ -25,7 +25,7 @@ export default class AgentsFetch extends BaseCommand<typeof AgentsFetch> {
     agentAsset: Args.string({ description: 'The agent\'s Core asset address', required: true }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args } = await this.parse(AgentsFetch)
     const { umi } = this.context
 
@@ -69,9 +69,9 @@ export default class AgentsFetch extends BaseCommand<typeof AgentsFetch> {
     const [walletPda] = findAssetSignerPda(umi, { asset: assetPk })
 
     // Extract agent identity plugin data from the asset
-    const agentPlugin = (asset as any).agentIdentities?.[0]
+    const agentPlugin = asset.agentIdentities?.[0]
 
-    const result: Record<string, unknown> = {
+    const result = {
       registered: true,
       agentAsset: args.agentAsset,
       owner: asset.owner.toString(),

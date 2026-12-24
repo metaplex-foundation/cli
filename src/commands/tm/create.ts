@@ -347,7 +347,7 @@ export default class TmCreate extends TransactionCommand<typeof TmCreate> {
         }
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { flags } = await this.parse(TmCreate)
         const { umi, explorer } = this.context
         const mintKeypairPath = flags['mint-keypair']

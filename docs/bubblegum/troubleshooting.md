@@ -227,8 +227,8 @@ echo <assetId>  # Should be 32-44 character base58
 # Check current network
 mplx config
 
-# Verify on correct network
-mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+# Switch to a DAS-enabled RPC on the asset's network
+mplx config set rpcUrl <das-enabled-rpc-url>
 
 # Try fetch again
 mplx bg nft fetch <assetId>

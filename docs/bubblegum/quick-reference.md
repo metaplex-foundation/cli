@@ -459,8 +459,8 @@ mplx bg tree create --wizard
 ### "Asset not found"
 
 ```bash
-# Check RPC supports DAS
-mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+# Use a DAS-enabled RPC on the asset's network
+mplx config set rpcUrl <das-enabled-rpc-url>
 ```
 
 ### "Signer is not the owner"

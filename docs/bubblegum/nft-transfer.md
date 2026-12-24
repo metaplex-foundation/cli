@@ -169,7 +169,8 @@ mplx config
 
 **Solution:**
 ```bash
-mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+# Use a DAS-enabled RPC on the asset's network
+mplx config set rpcUrl <das-enabled-rpc-url>
 ```
 
 ## Next Steps

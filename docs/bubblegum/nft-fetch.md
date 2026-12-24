@@ -216,7 +216,7 @@ mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
 **Solution:**
 ```bash
 # Use Helius
-mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
 ```
 
 ### Proof data missing

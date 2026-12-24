@@ -246,10 +246,10 @@ Error: RPC endpoint does not support Digital Asset Standard API
 **Solutions:**
 ```bash
 # Use DAS-enabled RPC (Helius recommended)
-mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
 
 # Or another DAS-enabled RPC
-mplx config set rpc <url>
+mplx config set rpcUrl <url>
 ```
 
 **Note:** Standard Solana RPCs (like public devnet) don't support DAS. You need Helius or another DAS-enabled provider.

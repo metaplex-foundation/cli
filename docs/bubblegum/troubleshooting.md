@@ -525,7 +525,7 @@ sleep 0.1  # Between commands
 mplx bg tree list
 
 # Switch to matching network
-mplx config set rpcUrl "https://mainnet.helius-rpc.com/?api-key=YOUR_KEY"
+mplx config set rpcUrl "<matching-network-rpc>"
 
 # Or filter trees by network
 mplx bg tree list --network devnet

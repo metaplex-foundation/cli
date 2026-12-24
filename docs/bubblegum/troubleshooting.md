@@ -228,7 +228,7 @@ echo <assetId>  # Should be 32-44 character base58
 mplx config
 
 # Switch to a DAS-enabled RPC on the asset's network
-mplx config set rpcUrl <das-enabled-rpc-url>
+mplx config set rpcUrl "<das-enabled-rpc-url>"
 
 # Try fetch again
 mplx bg nft fetch <assetId>
@@ -487,8 +487,8 @@ mplx config
 # Test RPC
 curl <rpcUrl>
 
-# Switch to working RPC
-mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+# Switch to a working RPC on the same network
+mplx config set rpcUrl "<working-rpc-url>"
 ```
 
 ### "Rate limit exceeded"
@@ -502,8 +502,8 @@ Error: 429 Too Many Requests
 
 **Solutions:**
 ```bash
-# Use API key
-mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+# Use an RPC URL with an API key, on the same network
+mplx config set rpcUrl "<rpc-url-with-api-key>"
 
 # Or upgrade RPC plan
 # Or add delays in batch scripts:
@@ -525,7 +525,7 @@ sleep 0.1  # Between commands
 mplx bg tree list
 
 # Switch to matching network
-mplx config set rpcUrl https://mainnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl "https://mainnet.helius-rpc.com/?api-key=YOUR_KEY"
 
 # Or filter trees by network
 mplx bg tree list --network devnet
@@ -606,7 +606,7 @@ mplx bg nft fetch <assetId> --json
 **Solution:**
 ```bash
 # Set values
-mplx config set rpcUrl <url>
+mplx config set rpcUrl "<url>"
 mplx config set keypair <path>
 ```
 
@@ -635,11 +635,11 @@ solana-keygen new --outfile /path/to/new-keypair.json
 
 ```bash
 # Test on devnet
-mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl "https://devnet.helius-rpc.com/?api-key=YOUR_KEY"
 mplx bg nft create <tree> --wizard
 
 # Then move to mainnet
-mplx config set rpcUrl https://mainnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl "https://mainnet.helius-rpc.com/?api-key=YOUR_KEY"
 ```
 
 ### 2. Use Wizard Mode

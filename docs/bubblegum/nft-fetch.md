@@ -208,7 +208,7 @@ echo <assetId>
 mplx config
 
 # Switch to a DAS-enabled RPC on the asset's network
-mplx config set rpcUrl <das-enabled-rpc-url>
+mplx config set rpcUrl "<das-enabled-rpc-url>"
 ```
 
 ### "RPC does not support DAS API"

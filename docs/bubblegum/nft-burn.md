@@ -157,7 +157,7 @@ mplx config
 **Solution:**
 ```bash
 # Use a DAS-enabled RPC on the asset's network
-mplx config set rpcUrl <das-enabled-rpc-url>
+mplx config set rpcUrl "<das-enabled-rpc-url>"
 ```
 
 ### Transaction Failed

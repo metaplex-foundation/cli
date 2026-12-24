@@ -102,7 +102,7 @@ Shows all trees across all networks.
 
 ```bash
 # Configure RPC first
-mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
 
 # List devnet trees
 mplx bg tree list --network devnet
@@ -252,7 +252,7 @@ mplx bg nft create <treeAddress> --wizard
 mplx bg tree list --network devnet
 
 # Or configure RPC
-mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
 ```
 
 ### Tree shows but can't be used
@@ -265,7 +265,7 @@ mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
 mplx bg tree list
 
 # Switch to matching RPC
-mplx config set rpc <matching-network-rpc>
+mplx config set rpcUrl <matching-network-rpc>
 ```
 
 ## Next Steps

@@ -159,7 +159,7 @@ Error: Failed to upload file
 **Solutions:**
 ```bash
 # Check storage configuration
-mplx config list
+mplx config
 
 # Verify file exists
 ls -lh ./image.png
@@ -225,10 +225,10 @@ Error: Asset not found
 echo <assetId>  # Should be 32-44 character base58
 
 # Check current network
-mplx config list
+mplx config
 
 # Verify on correct network
-mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
 
 # Try fetch again
 mplx bg nft fetch <assetId>
@@ -482,13 +482,13 @@ Error: connect ECONNREFUSED
 **Solutions:**
 ```bash
 # Check RPC URL
-mplx config list
+mplx config
 
 # Test RPC
 curl <rpcUrl>
 
 # Switch to working RPC
-mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
 ```
 
 ### "Rate limit exceeded"
@@ -503,7 +503,7 @@ Error: 429 Too Many Requests
 **Solutions:**
 ```bash
 # Use API key
-mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
 
 # Or upgrade RPC plan
 # Or add delays in batch scripts:
@@ -525,7 +525,7 @@ sleep 0.1  # Between commands
 mplx bg tree list
 
 # Switch to matching network
-mplx config set rpc https://mainnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://mainnet.helius-rpc.com/?api-key=YOUR_KEY
 
 # Or filter trees by network
 mplx bg tree list --network devnet
@@ -540,7 +540,7 @@ mplx bg tree list --network devnet
 **Solution:**
 ```bash
 # Configure storage
-mplx config set storage <provider>
+mplx config storage set
 
 # Supported providers vary by CLI version
 ```
@@ -605,11 +605,8 @@ mplx bg nft fetch <assetId> --json
 
 **Solution:**
 ```bash
-# Initialize config
-mplx config init
-
-# Or set values
-mplx config set rpc <url>
+# Set values
+mplx config set rpcUrl <url>
 mplx config set keypair <path>
 ```
 
@@ -638,11 +635,11 @@ solana-keygen new --outfile /path/to/new-keypair.json
 
 ```bash
 # Test on devnet
-mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
 mplx bg nft create <tree> --wizard
 
 # Then move to mainnet
-mplx config set rpc https://mainnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://mainnet.helius-rpc.com/?api-key=YOUR_KEY
 ```
 
 ### 2. Use Wizard Mode

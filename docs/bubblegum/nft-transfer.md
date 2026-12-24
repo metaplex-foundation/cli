@@ -160,7 +160,7 @@ echo <recipientAddress>
 mplx bg nft fetch <assetId>
 
 # Check you're on correct network
-mplx config list
+mplx config
 ```
 
 ### "RPC does not support DAS API"
@@ -169,7 +169,7 @@ mplx config list
 
 **Solution:**
 ```bash
-mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
 ```
 
 ## Next Steps

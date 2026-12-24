@@ -141,7 +141,7 @@ mplx bg nft burn <assetId> --json
 
 ```bash
 # 1. Configure RPC
-mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
 
 # 2. Set keypair
 mplx config set keypair /path/to/keypair.json
@@ -362,13 +362,13 @@ Plus metadata upload costs (varies by storage provider).
 ### Devnet
 
 ```bash
-mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
 ```
 
 ### Mainnet
 
 ```bash
-mplx config set rpc https://mainnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://mainnet.helius-rpc.com/?api-key=YOUR_KEY
 ```
 
 ### Requirements
@@ -460,7 +460,7 @@ mplx bg tree create --wizard
 
 ```bash
 # Check RPC supports DAS
-mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl https://devnet.helius-rpc.com/?api-key=YOUR_KEY
 ```
 
 ### "Signer is not the owner"

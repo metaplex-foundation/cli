@@ -73,6 +73,7 @@ LP_OUT=$($CLI genesis bucket add-launch-pool "$GENESIS" \
   --minimumDeposit 100000000 \
   --depositLimit 10000000000 \
   --minimumQuoteTokenThreshold 500000000 \
+  --failureReallocation "$UNLOCKED_ADDR:10000" \
   --depositPenalty '{"slopeBps":0,"interceptBps":0,"maxBps":0,"startTime":0,"endTime":0}' \
   --withdrawPenalty '{"slopeBps":0,"interceptBps":0,"maxBps":0,"startTime":0,"endTime":0}' \
   --bonusSchedule '{"slopeBps":0,"interceptBps":0,"maxBps":0,"startTime":0,"endTime":0}' \
@@ -132,6 +133,15 @@ GENESIS2=$(extract_address "$CREATE2_OUT" "Genesis Account")
 echo "     Genesis: $GENESIS2"
 [ -n "$GENESIS2" ] && pass "Create presale genesis" || fail "Create presale genesis"
 
+# Add unlocked bucket (presale proceeds destination)
+UNLOCKED2_OUT=$($CLI genesis bucket add-unlocked "$GENESIS2" \
+  --recipient "$WALLET" \
+  --claimStart "$CLAIM_START" \
+  --allocation 0 \
+  --bucketIndex 0 2>&1)
+UNLOCKED2_ADDR=$(extract_address "$UNLOCKED2_OUT" "Bucket Address")
+[ -n "$UNLOCKED2_ADDR" ] && pass "Add presale unlocked bucket" || fail "Add presale unlocked bucket"
+
 # Add presale bucket
 echo "[13] Adding presale bucket (index 0)..."
 $CLI genesis bucket add-presale "$GENESIS2" \
@@ -141,6 +151,7 @@ $CLI genesis bucket add-presale "$GENESIS2" \
   --depositEnd "$DEPOSIT_END" \
   --claimStart "$CLAIM_START" \
   --bucketIndex 0 \
+  --endBehavior "$UNLOCKED2_ADDR:10000" \
   --minimumDeposit 100000000 \
   --depositLimit 5000000000 \
   2>&1 | grep -q "Presale bucket added" && pass "Add presale bucket" || fail "Add presale bucket"

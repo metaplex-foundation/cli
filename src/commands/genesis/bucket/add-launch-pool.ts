@@ -19,6 +19,15 @@ import { TransactionCommand } from '../../../TransactionCommand.js'
 import { generateExplorerUrl } from '../../../explorers.js'
 import { txSignatureToString } from '../../../lib/util.js'
 import { validateSoftCap } from '../../../lib/genesis/softCap.js'
+import {
+  checkBehaviorDestinations,
+  parseEndBehaviors,
+  parseFailureReallocations,
+  SaleBucketBehavior,
+  setBehaviorsCommand,
+  validateFailureReallocation,
+  validateQuoteRouting,
+} from '../../../lib/genesis/behaviors.js'
 import umiSendAndConfirmTransaction from '../../../lib/umi/sendAndConfirm.js'
 
 export default class AddLaunchPool extends TransactionCommand<typeof AddLaunchPool> {
@@ -32,17 +41,23 @@ Launch pools use a pro-rata allocation model where:
 The bucket requires start/end conditions for deposits and claims.
 Use Unix timestamps for absolute times.
 
+--endBehavior is required: it routes the raised quote tokens to other buckets
+(usually an unlocked bucket) and its percentages must total 10000 bps, or the
+Genesis program refuses to finalize the launch.
+
 Optional floor and ceiling:
 - --minimumQuoteTokenThreshold sets a floor. If total deposits fall below it the
-  launch fails and every depositor can take a full refund.
+  launch fails and every depositor can take a full refund. It needs
+  --failureReallocation (totalling 10000 bps) to say which bucket(s) receive
+  the base tokens of a failed raise.
 - --softCap sets a ceiling. Deposits above it are still accepted and the launch
   still succeeds, but the excess is refunded pro-rata and the bucket keeps at
   most the cap. Use "mplx genesis refund" to recover the excess.`
 
   static override examples = [
-    '$ mplx genesis bucket add-launch-pool GenesisAddress... --allocation 500000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600 --claimEnd 1704240000',
-    '$ mplx genesis bucket add-launch-pool GenesisAddress... --allocation 1000000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600 --claimEnd 1704240000 --endBehavior "<BUCKET_ADDRESS>:10000"',
-    '$ mplx genesis bucket add-launch-pool GenesisAddress... --allocation 1000000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600 --claimEnd 1704240000 --minimumQuoteTokenThreshold 10000000000 --softCap 100000000000',
+    '$ mplx genesis bucket add-launch-pool GenesisAddress... --allocation 500000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600 --claimEnd 1704240000 --endBehavior "<UNLOCKED_BUCKET_ADDRESS>:10000"',
+    '$ mplx genesis bucket add-launch-pool GenesisAddress... --allocation 1000000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600 --claimEnd 1704240000 --endBehavior "<TREASURY_BUCKET>:8000" --endBehavior "<TEAM_BUCKET>:2000"',
+    '$ mplx genesis bucket add-launch-pool GenesisAddress... --allocation 1000000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600 --claimEnd 1704240000 --endBehavior "<UNLOCKED_BUCKET_ADDRESS>:10000" --minimumQuoteTokenThreshold 10000000000 --failureReallocation "<UNLOCKED_BUCKET_ADDRESS>:10000" --softCap 100000000000',
   ]
 
   static override usage = 'genesis bucket add-launch-pool [GENESIS] [FLAGS]'
@@ -82,7 +97,12 @@ Optional floor and ceiling:
       required: false,
     }),
     endBehavior: Flags.string({
-      description: 'End behavior in format <destinationBucketAddress>:<percentageBps> (can specify multiple)',
+      description: 'Where the raised quote tokens go, as <destinationBucketAddress>:<percentageBps> (can specify multiple; must total 10000)',
+      multiple: true,
+      required: true,
+    }),
+    failureReallocation: Flags.string({
+      description: 'Where the base tokens go if the raise fails, as <destinationBucketAddress>:<percentageBps> (can specify multiple; must total 10000). Required with --minimumQuoteTokenThreshold',
       multiple: true,
       required: false,
     }),
@@ -173,26 +193,14 @@ Optional floor and ceiling:
       const claimStartCondition = createTimeAbsoluteCondition(claimStart)
       const claimEndCondition = createTimeAbsoluteCondition(claimEnd)
 
-      // Parse end behaviors
-      const endBehaviors = (flags.endBehavior ?? []).map((behavior: string) => {
-        const [destinationBucketAddr, percentageBpsStr] = behavior.split(':')
-        if (!destinationBucketAddr || !percentageBpsStr) {
-          throw new Error(`Invalid end behavior format: "${behavior}". Expected format: <destinationBucketAddress>:<percentageBps>`)
-        }
-        const percentageBps = Number(percentageBpsStr)
-        if (!Number.isInteger(percentageBps) || percentageBps < 0 || percentageBps > 10000) {
-          throw new Error(
-            `Invalid percentageBps "${percentageBpsStr}" in "${behavior}". Expected an integer between 0 and 10000`
-          )
-        }
-        return {
-          __kind: 'SendQuoteTokenPercentage' as const,
-          processed: false,
-          percentageBps,
-          padding: new Array(4).fill(0),
-          destinationBucket: publicKey(destinationBucketAddr),
-        }
-      })
+      // Parse and check end behaviors before any transaction is sent: the
+      // program refuses to finalize without complete quote routing (277) and,
+      // with a threshold, complete failure reallocation (278/280).
+      const quoteRouting = parseEndBehaviors(flags.endBehavior)
+      validateQuoteRouting(quoteRouting)
+      const failureReallocations = parseFailureReallocations(flags.failureReallocation)
+      validateFailureReallocation(flags.minimumQuoteTokenThreshold, failureReallocations)
+      const endBehaviors: SaleBucketBehavior[] = [...quoteRouting, ...failureReallocations]
 
       // Parse optional LinearBpsScheduleV2 fields (updated for V2 format)
       const parseLinearBpsSchedule = (json: string) => {
@@ -245,6 +253,11 @@ Optional floor and ceiling:
 
       // Parse extensions before any on-chain write so invalid JSON fails fast
       const extensions = buildExtensions(flags, parseLinearBpsSchedule, parseClaimSchedule, parseAllowlist)
+
+      // The program only checks destinations at finalize (269); check them now.
+      spinner.text = 'Checking destination buckets...'
+      const destinationWarnings = await checkBehaviorDestinations(this.context.umi, genesisAddress, endBehaviors)
+      for (const warning of destinationWarnings) this.warn(warning)
 
       // Transaction 1: Create the bucket with base fields only (fits in tx size limit)
       spinner.text = 'Creating launch pool bucket...'
@@ -319,8 +332,9 @@ Optional floor and ceiling:
       if (behaviorsError) {
         spinner.warn('Bucket created but failed to set end behaviors')
         this.warn(
-          `End behaviors were not set. Run setLaunchPoolBucketV2Behaviors manually for bucket ${bucketPda}.\n` +
-          `Error: ${behaviorsError instanceof Error ? behaviorsError.message : String(behaviorsError)}`
+          `End behaviors were not set for bucket ${bucketPda}, so the launch cannot be finalized yet.\n` +
+          `Error: ${behaviorsError instanceof Error ? behaviorsError.message : String(behaviorsError)}\n` +
+          `Retry with:\n  ${setBehaviorsCommand(String(genesisAddress), String(bucketPda), endBehaviors)}`
         )
       }
 

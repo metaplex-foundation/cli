@@ -130,7 +130,6 @@ Compressed NFTs require an RPC provider with **DAS API support**:
 
 ✅ **Supported Providers:**
 - [Helius](https://helius.dev) (Recommended)
-- [Triton](https://triton.one)
 - Any RPC with DAS API
 
 ❌ **Not Supported:**

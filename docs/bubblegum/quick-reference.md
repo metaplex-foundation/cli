@@ -374,7 +374,7 @@ mplx config set rpc https://mainnet.helius-rpc.com/?api-key=YOUR_KEY
 ### Requirements
 
 - RPC must support DAS (Digital Asset Standard) API
-- Recommended: Helius or Triton RPC
+- Recommended: Helius RPC
 
 ## Examples by Use Case
 

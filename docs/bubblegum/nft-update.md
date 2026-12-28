@@ -265,7 +265,7 @@ mplx bg nft update <assetId> --uri "https://new-metadata.com/meta.json"
 **Solutions:**
 ```bash
 # Check storage config
-mplx config list
+mplx config
 
 # Verify file exists
 ls -lh ./new-image.png

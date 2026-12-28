@@ -205,10 +205,10 @@ Verified: true
 echo <assetId>
 
 # Check RPC supports DAS
-mplx config list
+mplx config
 
-# Switch to DAS-enabled RPC
-mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+# Switch to a DAS-enabled RPC on the asset's network
+mplx config set rpcUrl "<das-enabled-rpc-url>"
 ```
 
 ### "RPC does not support DAS API"

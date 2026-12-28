@@ -434,7 +434,7 @@ mplx bg tree create --wizard
 
 ```bash
 # Check storage configuration
-mplx config list
+mplx config
 
 # Verify file exists
 ls -lh ./image.png

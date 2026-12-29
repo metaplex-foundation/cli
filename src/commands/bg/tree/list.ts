@@ -20,7 +20,7 @@ export default class BgTreeListCommand extends Command {
     })
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags } = await this.parse(BgTreeListCommand)
 
     const trees = listTrees(flags.network as 'mainnet' | 'devnet' | 'testnet' | 'localnet')

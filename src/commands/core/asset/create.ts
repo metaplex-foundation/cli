@@ -247,7 +247,7 @@ export default class AssetCreate extends TransactionCommand<typeof AssetCreate> 
     }
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags } = await this.parse(AssetCreate)
     const { umi, explorer } = this.context
 

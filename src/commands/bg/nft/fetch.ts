@@ -135,7 +135,7 @@ The proof is required for any write operations (transfer, burn, etc.).`
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(BgNftFetch)
     const { umi } = this.context
 
@@ -160,7 +160,7 @@ The proof is required for any write operations (transfer, burn, etc.).`
     rpcUrl: string,
     assetId: string,
     flags: CommandFlags<typeof BgNftFetch>,
-  ): Promise<unknown> {
+  ) {
     const spinner = ora('Fetching asset proof...').start()
 
     try {
@@ -193,7 +193,7 @@ The proof is required for any write operations (transfer, burn, etc.).`
     rpcUrl: string,
     assetId: string,
     flags: CommandFlags<typeof BgNftFetch>,
-  ): Promise<unknown> {
+  ) {
     const spinner = ora('Fetching compressed NFT data...').start()
 
     try {

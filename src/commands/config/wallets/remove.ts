@@ -19,7 +19,7 @@ export default class ConfigWalletRemoveCommand extends Command {
     '<%= config.bin %> <%= command.id %> remove dev1',
   ]
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const {flags, args} = await this.parse(ConfigWalletRemoveCommand)
 
     const path = flags.config ?? getDefaultConfigPath()

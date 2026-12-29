@@ -51,7 +51,7 @@ Deposits are allowed at any time. You must have the tokens in your wallet.`
 
   static override usage = 'distro deposit [DISTRIBUTION] [FLAGS]'
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(DistroDeposit)
     
     if (!flags.amount && !flags.basisAmount) {

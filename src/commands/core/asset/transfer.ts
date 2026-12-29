@@ -20,7 +20,7 @@ export default class AssetTransfer extends TransactionCommand<typeof AssetTransf
     newOwner: Args.string({ description: 'Public key of the new owner', required: true }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args } = await this.parse(AssetTransfer)
     const { umi, explorer } = this.context
 

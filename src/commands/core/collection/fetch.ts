@@ -31,7 +31,7 @@ export default class CoreCollectionFetch extends BaseCommand<typeof CoreCollecti
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(CoreCollectionFetch)
 
     const { umi } = this.context

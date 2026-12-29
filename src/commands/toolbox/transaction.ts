@@ -48,7 +48,7 @@ Alternatively, pipe instructions via stdin with --stdin.`
     })
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags } = await this.parse(ToolboxTransaction)
     const { umi, explorer, chain } = this.context
 

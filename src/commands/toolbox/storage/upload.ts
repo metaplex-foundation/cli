@@ -35,7 +35,7 @@ export default class ToolboxStorageUpload extends TransactionCommand<typeof Tool
     }
 
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(ToolboxStorageUpload)
 
         const { umi } = this.context

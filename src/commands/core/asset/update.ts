@@ -64,7 +64,7 @@ export default class AssetUpdate extends TransactionCommand<typeof AssetUpdate> 
     assetId: Args.string({ name: 'Asset ID', description: 'Asset to update', required: true }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(AssetUpdate)
     const umi = this.context.umi
     const assetId = args.assetId
@@ -199,7 +199,7 @@ export default class AssetUpdate extends TransactionCommand<typeof AssetUpdate> 
     }
   }
 
-  private async updateAsset(umi: Umi, asset: AssetV1, name: string, uri: string, options?: { collectionFlag?: string; removeCollection?: boolean }): Promise<unknown> {
+  private async updateAsset(umi: Umi, asset: AssetV1, name: string, uri: string, options?: { collectionFlag?: string; removeCollection?: boolean }) {
     const { collectionFlag, removeCollection } = options ?? {}
     const spinner = ora('Updating Asset on-chain...').start()
     try {

@@ -27,7 +27,7 @@ export default class ToolboxSolTransfer extends TransactionCommand<typeof Toolbo
     }
 
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args } = await this.parse(ToolboxSolTransfer)
 
         const { umi, explorer, chain } = this.context

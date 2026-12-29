@@ -37,7 +37,7 @@ export default class CmUpload extends TransactionCommand<typeof CmUpload> {
         }),
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args } = await this.parse(CmUpload)
         const { umi } = this.context
 

@@ -95,7 +95,7 @@ Genesis program refuses to finalize the launch.`
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(AddPresale)
     const spinner = ora('Adding presale bucket...').start()
 

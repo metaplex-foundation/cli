@@ -348,7 +348,7 @@ Use --wizard for an interactive guided setup.`
     await super.init()
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags } = await this.parse(GenesisLaunchCreate)
 
     if (flags.wizard) {
@@ -480,7 +480,7 @@ Use --wizard for an interactive guided setup.`
   /*  Wizard                                                             */
   /* ------------------------------------------------------------------ */
 
-  private async runWizard(flags: Record<string, unknown>): Promise<unknown> {
+  private async runWizard(flags: Record<string, unknown>) {
     this.log('')
     this.log('============================================')
     this.log('  Genesis Launch Wizard')
@@ -535,7 +535,7 @@ Use --wizard for an interactive guided setup.`
   /*  Send launch (shared by wizard and flag modes)                      */
   /* ------------------------------------------------------------------ */
 
-  private async sendLaunch(launchInput: CreateLaunchInput, apiUrl: string, registerOptions?: Omit<RegisterLaunchInput, 'createLaunchInput' | 'genesisAccount'>): Promise<unknown> {
+  private async sendLaunch(launchInput: CreateLaunchInput, apiUrl: string, registerOptions?: Omit<RegisterLaunchInput, 'createLaunchInput' | 'genesisAccount'>) {
     const spinner = ora('Creating token launch via Genesis API...').start()
 
     try {

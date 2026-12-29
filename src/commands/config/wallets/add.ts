@@ -38,7 +38,7 @@ export default class ConfigWalletAddCommand extends Command {
     '<%= config.bin %> <%= command.id %> my-agent --agent <agentAsset>',
   ]
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags, args } = await this.parse(ConfigWalletAddCommand)
 
     // Validate name contains only safe characters for all platforms

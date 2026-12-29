@@ -51,7 +51,7 @@ export default class CmGuardUpdate extends TransactionCommand<typeof CmGuardUpda
         }),
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { flags, args } = await this.parse(CmGuardUpdate)
         const { umi } = this.context
         const directory = args.directory

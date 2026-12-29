@@ -71,7 +71,7 @@ Returns a friendly message when there is nothing to claim.`
 
   static override usage = 'genesis claim-creator-rewards [FLAGS]'
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags } = await this.parse(GenesisClaimCreatorRewards)
 
     if (flags.wallet && !isPublicKey(flags.wallet)) {

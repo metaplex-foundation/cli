@@ -21,7 +21,7 @@ export default class ToolboxStorageWithdraw extends TransactionCommand<typeof To
         all: Flags.boolean({ description: 'Withdraw all funds from the storage account', required: false }),
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(ToolboxStorageWithdraw)
 
         const { umi, } = this.context

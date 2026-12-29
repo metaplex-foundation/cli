@@ -28,7 +28,7 @@ export default class CmInsert extends TransactionCommand<typeof CmInsert> {
         })
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args } = await this.parse(CmInsert)
         const { umi } = this.context
 

@@ -130,7 +130,6 @@ Compressed NFTs require an RPC provider with **DAS API support**:
 
 ✅ **Supported Providers:**
 - [Helius](https://helius.dev) (Recommended)
-- [Triton](https://triton.one)
 - Any RPC with DAS API
 
 ❌ **Not Supported:**
@@ -138,7 +137,7 @@ Compressed NFTs require an RPC provider with **DAS API support**:
 
 **Set your RPC:**
 ```bash
-mplx config set rpc https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+mplx config set rpcUrl "https://devnet.helius-rpc.com/?api-key=YOUR_KEY"
 ```
 
 ### Wallet Setup

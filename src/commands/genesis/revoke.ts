@@ -49,7 +49,7 @@ Options:
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(GenesisRevoke)
 
     if (!flags.revokeMint && !flags.revokeFreeze) {

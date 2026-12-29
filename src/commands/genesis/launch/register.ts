@@ -61,7 +61,7 @@ provided as a JSON file via --launchConfig.`
 
   static override usage = 'genesis launch register <GENESIS_ACCOUNT> [FLAGS]'
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(GenesisLaunchRegister)
 
     const spinner = ora('Registering genesis account...').start()

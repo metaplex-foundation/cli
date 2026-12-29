@@ -254,7 +254,7 @@ export default class ToolboxTokenCreate extends TransactionCommand<typeof Toolbo
         }, explorer, startTime, mintKeypairPath);
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const startTime = Date.now();
         const { flags } = await this.parse(ToolboxTokenCreate)
         const { umi, explorer } = this.context

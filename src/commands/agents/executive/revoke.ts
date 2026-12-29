@@ -37,7 +37,7 @@ export default class AgentsExecutiveRevoke extends TransactionCommand<typeof Age
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(AgentsExecutiveRevoke)
     const { umi, explorer, chain, signer } = this.context
 

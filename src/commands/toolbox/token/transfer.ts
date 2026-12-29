@@ -29,7 +29,7 @@ export default class ToolboxTokenTransfer extends TransactionCommand<typeof Tool
     }
 
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(ToolboxTokenTransfer)
 
         const { umi, explorer, chain } = this.context

@@ -47,7 +47,7 @@ Requirements:
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(GenesisTransition)
     const spinner = ora('Processing transition...').start()
 

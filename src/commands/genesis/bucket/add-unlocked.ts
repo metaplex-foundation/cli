@@ -62,7 +62,7 @@ Instead, they allocate base tokens directly to a recipient.`
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(AddUnlocked)
     const spinner = ora('Adding unlocked bucket...').start()
 

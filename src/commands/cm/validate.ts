@@ -31,7 +31,7 @@ export default class CmValidate extends BaseCommand<typeof CmValidate> {
         })
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(CmValidate)
 
         try {

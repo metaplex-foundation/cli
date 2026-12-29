@@ -64,7 +64,7 @@ You can use this to check the status, configuration, and details of any distribu
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const {args} = await this.parse(DistroFetch)
     const spinner = ora('Fetching distribution...').start()
 

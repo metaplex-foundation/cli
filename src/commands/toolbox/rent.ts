@@ -19,7 +19,7 @@ export default class ToolboxRent extends BaseCommand<typeof ToolboxRent> {
         bytes: Args.integer({ description: 'Number of bytes', required: true }),
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(ToolboxRent)
 
         const { umi } = this.context

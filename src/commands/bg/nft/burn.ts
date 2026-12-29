@@ -30,7 +30,7 @@ Note: The current owner (or their delegate) must be the signer. This action is i
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args } = await this.parse(BgNftBurn)
     const { umi, explorer } = this.context
 

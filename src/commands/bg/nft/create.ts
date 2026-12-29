@@ -161,7 +161,7 @@ Note: Bubblegum V2 uses Metaplex Core collections. To create a Core collection:
 
   // `--json` used to take the metadata file path on this command. It is now the
   // standard boolean output flag, so a leftover path is parsed as a stray argument.
-  protected override async catch(err: { exitCode?: number } & Error): Promise<unknown> {
+  protected override async catch(err: { exitCode?: number } & Error) {
     const jsonIndex = this.argv.indexOf('--json')
     const next = jsonIndex === -1 ? undefined : this.argv[jsonIndex + 1]
     if (
@@ -178,7 +178,7 @@ Note: Bubblegum V2 uses Metaplex Core collections. To create a Core collection:
     return super.catch(err)
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(BgNftCreate)
     const { umi, explorer } = this.context
 

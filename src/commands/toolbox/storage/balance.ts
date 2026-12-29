@@ -11,7 +11,7 @@ export default class ToolboxStorageBalance extends TransactionCommand<typeof Too
 
     static override usage = 'toolbox storage balance'
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(ToolboxStorageBalance)
 
         const { umi, } = this.context

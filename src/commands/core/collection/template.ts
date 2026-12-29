@@ -18,7 +18,7 @@ export default class CoreCollectionTemplate extends BaseCommand<typeof CoreColle
     output: Args.string({ description: 'Destination for the template files' }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags, args } = await this.parse(CoreCollectionTemplate)
     const { output } = args
 

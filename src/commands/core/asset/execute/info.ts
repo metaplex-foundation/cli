@@ -16,7 +16,7 @@ export default class ExecuteInfo extends TransactionCommand<typeof ExecuteInfo> 
     assetId: Args.string({ description: 'Asset ID to derive the signer PDA for', required: true }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args } = await this.parse(ExecuteInfo)
     const { umi } = this.context
 

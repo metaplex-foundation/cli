@@ -31,7 +31,7 @@ export default class CmFetch extends TransactionCommand<typeof CmFetch> {
         }),
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(CmFetch)
         const { umi } = this.context
 
@@ -48,7 +48,7 @@ export default class CmFetch extends TransactionCommand<typeof CmFetch> {
             }
 
 
-            let candyGuard: CandyGuard | undefined = undefined;
+            let candyGuard: CandyGuard | undefined;
             let authorityOnlyMinting: boolean = false;
 
             const { items, ...candyMachine } = await fetchCandyMachine(umi, publicKey(address));

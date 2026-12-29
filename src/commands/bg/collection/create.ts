@@ -47,7 +47,7 @@ The Bubblegum V2 plugin is required for collections that will contain compressed
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags } = await this.parse(BgCollectionCreate)
     const { umi, explorer } = this.context
 

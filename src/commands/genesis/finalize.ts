@@ -39,7 +39,7 @@ Requirements:
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args } = await this.parse(GenesisFinalize)
     const spinner = ora('Finalizing Genesis launch...').start()
 

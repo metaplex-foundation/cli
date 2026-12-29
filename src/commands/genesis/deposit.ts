@@ -53,7 +53,7 @@ Launch pools use a pro-rata allocation model where:
     }),
   }
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(GenesisDeposit)
     const spinner = ora('Processing deposit...').start()
 

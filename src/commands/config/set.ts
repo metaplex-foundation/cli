@@ -27,7 +27,7 @@ export default class ConfigSetCommand extends Command {
   static override flags = {
     config: Flags.file({char: 'c', description: 'path to config file. Default is ~/.config/mplx/config.json'}),
   }
-  public async run(): Promise<unknown> {
+  public async run() {
     const {flags, args} = await this.parse(ConfigSetCommand)
     const {key, value} = args
 

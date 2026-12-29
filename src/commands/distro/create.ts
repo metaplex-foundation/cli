@@ -106,7 +106,7 @@ You can either provide all required flags individually or use a distro config JS
 
   static override usage = 'distro create [FLAGS]'
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { flags } = await this.parse(DistroCreate)
 
     if (flags.wizard) {

@@ -29,7 +29,7 @@ export default class ConfigExplorerSetCommand extends Command {
 
     static override description = 'Set the preferred blockchain explorer'
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { flags, args } = await this.parse(ConfigExplorerSetCommand)
         const path = flags.config ?? getDefaultConfigPath()
         const config = readConfig(path)

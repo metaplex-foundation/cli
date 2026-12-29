@@ -35,7 +35,7 @@ export default class CorePluginsAdd extends BaseCommand<typeof CorePluginsAdd> {
         json: Args.file({ description: 'path to a plugin data JSON file', required: false }),
     }
 
-    public async run(): Promise<unknown> {
+    public async run() {
         const { args, flags } = await this.parse(CorePluginsAdd)
 
         const resolveSpinner = ora('Resolving asset or collection...').start()
@@ -94,7 +94,7 @@ export default class CorePluginsAdd extends BaseCommand<typeof CorePluginsAdd> {
     }
 
 
-    private async addPluginsBatch(asset: string, pluginsData: (AddPluginArgsPlugin | AddCollectionPluginArgsPlugin)[], options: { isCollection: boolean, collectionId?: string }): Promise<unknown> {
+    private async addPluginsBatch(asset: string, pluginsData: (AddPluginArgsPlugin | AddCollectionPluginArgsPlugin)[], options: { isCollection: boolean, collectionId?: string }) {
         const { umi } = this.context
         const { isCollection, collectionId } = options
 

@@ -7,6 +7,7 @@ export const KEYPAIR_PATH = join(process.cwd(), 'test-files', 'key.json')
 
 export type RunCliOptions = {
     keypairPath?: string
+    rpcUrl?: string
 }
 
 export const runCli = (
@@ -17,7 +18,7 @@ export const runCli = (
     return new Promise((resolve, reject) => {
         const keypairPath = options?.keypairPath ?? KEYPAIR_PATH
         // console.log('Spawning CLI process with args:', args)
-        const child = spawn('node', [CLI_PATH, ...args, '-r', TEST_RPC, '-k', keypairPath], {
+        const child = spawn('node', [CLI_PATH, ...args, '-r', options?.rpcUrl ?? TEST_RPC, '-k', keypairPath], {
             stdio: ['pipe', 'pipe', 'pipe']
         })
 

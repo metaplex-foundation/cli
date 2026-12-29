@@ -10,6 +10,8 @@ import {
   findLaunchPoolBucketV2Pda,
   findPresaleBucketV2Pda,
   findUnlockedBucketV2Pda,
+  setLaunchPoolBucketV2Behaviors,
+  setPresaleBucketV2Behaviors,
   WRAPPED_SOL_MINT,
 } from '@metaplex-foundation/genesis'
 import { setComputeUnitLimit } from '@metaplex-foundation/mpl-toolbox'
@@ -24,9 +26,10 @@ import {
   some,
 } from '@metaplex-foundation/umi'
 
+import { requireConfirmed } from '../umi/requireConfirmed.js'
 import umiSendAndConfirmTransaction from '../umi/sendAndConfirm.js'
-import { txSignatureToString } from '../util.js'
 import { validateSoftCap } from './softCap.js'
+import type { SaleBucketBehavior } from './behaviors.js'
 
 /** Genesis initialize + token metadata can exceed Solana's 200k default CU budget. */
 export const GENESIS_CREATE_COMPUTE_UNIT_LIMIT = 400_000
@@ -148,15 +151,13 @@ export async function createGenesisAccount(
     setComputeUnitLimit(umi, { units: GENESIS_CREATE_COMPUTE_UNIT_LIMIT }),
   )
 
-  const result = await umiSendAndConfirmTransaction(umi, transaction)
+  const signature = requireConfirmed(await umiSendAndConfirmTransaction(umi, transaction), 'Create Genesis account')
 
   const baseMintPubkey: PublicKey = 'publicKey' in baseMint ? baseMint.publicKey : baseMint
   const [genesisAccountPda] = findGenesisAccountV2Pda(umi, {
     baseMint: baseMintPubkey,
     genesisIndex,
   })
-
-  const signature = txSignatureToString(result.transaction.signature as Uint8Array)
 
   return {
     genesisAccountPda,
@@ -170,6 +171,13 @@ export async function createGenesisAccount(
 /*  Add Launch Pool Bucket                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Creates the bucket, then sets its optional extensions in a second
+ * transaction. Throws if the creation is not confirmed. If only the second fails
+ * the bucket already exists on-chain, so
+ * that error is returned as `extensionsError` instead of thrown: the caller must
+ * still track the bucket.
+ */
 export async function addLaunchPoolBucket(
   umi: Umi,
   signer: Signer,
@@ -178,7 +186,7 @@ export async function addLaunchPoolBucket(
   baseMint: PublicKey,
   quoteMint: PublicKey,
   params: AddLaunchPoolParams,
-): Promise<{ bucketPda: PublicKey; signature: string }> {
+): Promise<{ bucketPda: PublicKey; extensionsError?: unknown; signature: string }> {
   const depositStartCondition = createTimeAbsoluteCondition(BigInt(params.depositStart))
   const depositEndCondition = createTimeAbsoluteCondition(BigInt(params.depositEnd))
   const claimStartCondition = createTimeAbsoluteCondition(BigInt(params.claimStart))
@@ -209,8 +217,7 @@ export async function addLaunchPoolBucket(
     claimEndCondition,
   })
 
-  const result = await umiSendAndConfirmTransaction(umi, baseTx)
-  const signature = txSignatureToString(result.transaction.signature as Uint8Array)
+  const signature = requireConfirmed(await umiSendAndConfirmTransaction(umi, baseTx), 'Add launch pool bucket')
 
   // Transaction 2: Add extensions if any optional fields were provided
   const extensions = []
@@ -238,9 +245,9 @@ export async function addLaunchPoolBucket(
       payer,
     })
     try {
-      await umiSendAndConfirmTransaction(umi, extensionsTx)
-    } catch (err) {
-      throw new Error(`Bucket created but extensions failed. Bucket PDA: ${bucketPda}. Original error: ${err}`)
+      requireConfirmed(await umiSendAndConfirmTransaction(umi, extensionsTx), 'Extensions')
+    } catch (error) {
+      return { bucketPda, extensionsError: error, signature }
     }
   }
 
@@ -293,14 +300,13 @@ export async function addPresaleBucket(
     steppedDepositLimit: none(),
   })
 
-  const result = await umiSendAndConfirmTransaction(umi, transaction)
+  const signature = requireConfirmed(await umiSendAndConfirmTransaction(umi, transaction), 'Add presale bucket')
 
   const [bucketPda] = findPresaleBucketV2Pda(umi, {
     genesisAccount,
     bucketIndex: params.bucketIndex,
   })
 
-  const signature = txSignatureToString(result.transaction.signature as Uint8Array)
   return { bucketPda, signature }
 }
 
@@ -334,15 +340,47 @@ export async function addUnlockedBucket(
     backendSigner: none(),
   })
 
-  const result = await umiSendAndConfirmTransaction(umi, transaction)
+  const signature = requireConfirmed(await umiSendAndConfirmTransaction(umi, transaction), 'Add unlocked bucket')
 
   const [bucketPda] = findUnlockedBucketV2Pda(umi, {
     genesisAccount,
     bucketIndex: params.bucketIndex,
   })
 
-  const signature = txSignatureToString(result.transaction.signature as Uint8Array)
   return { bucketPda, signature }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Set Sale Bucket Behaviors                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Sets the end behaviors of a launch pool or presale bucket (replacing any
+ * already set). Callers check the behaviors with validateQuoteRouting /
+ * validateFailureReallocation first. Throws unless the transaction is confirmed.
+ */
+export async function setSaleBucketBehaviors(
+  umi: Umi,
+  signer: Signer,
+  payer: Signer | undefined,
+  genesisAccount: PublicKey,
+  kind: 'launch-pool' | 'presale',
+  bucket: PublicKey,
+  endBehaviors: SaleBucketBehavior[],
+): Promise<string> {
+  const args = {
+    genesisAccount,
+    bucket,
+    authority: signer,
+    payer,
+    padding: new Array(3).fill(0),
+    endBehaviors,
+  }
+  const transaction = kind === 'launch-pool'
+    ? setLaunchPoolBucketV2Behaviors(umi, args)
+    : setPresaleBucketV2Behaviors(umi, args)
+
+  return requireConfirmed(await umiSendAndConfirmTransaction(umi, transaction), 'End behaviors')
 }
 
 /* ------------------------------------------------------------------ */
@@ -393,6 +431,5 @@ export async function finalizeGenesis(
     authority: signer,
   }).addRemainingAccounts(bucketAccounts)
 
-  const result = await umiSendAndConfirmTransaction(umi, transaction)
-  return txSignatureToString(result.transaction.signature as Uint8Array)
+  return requireConfirmed(await umiSendAndConfirmTransaction(umi, transaction), 'Finalize')
 }

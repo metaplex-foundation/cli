@@ -204,6 +204,8 @@ describe('genesis integration workflow', () => {
                 claimStart,
                 '--claimEnd',
                 claimEnd,
+                '--endBehavior',
+                `${genesisAddress}:10000`,
             ])
             expect.fail('Should have thrown an error for finalized account')
         } catch (error) {

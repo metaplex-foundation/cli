@@ -2,7 +2,6 @@ import {
   addPresaleBucketV2,
   safeFetchGenesisAccountV2,
   findPresaleBucketV2Pda,
-  setPresaleBucketV2Behaviors,
   createTimeAbsoluteCondition,
 } from '@metaplex-foundation/genesis'
 import { publicKey, some, none } from '@metaplex-foundation/umi'
@@ -11,7 +10,15 @@ import ora from 'ora'
 
 import { TransactionCommand } from '../../../TransactionCommand.js'
 import { generateExplorerUrl } from '../../../explorers.js'
-import { txSignatureToString } from '../../../lib/util.js'
+import {
+  checkBehaviorDestinations,
+  parseEndBehaviors,
+  retryContextFlags,
+  setBehaviorsCommand,
+  validateQuoteRouting,
+} from '../../../lib/genesis/behaviors.js'
+import { setSaleBucketBehaviors } from '../../../lib/genesis/operations.js'
+import { requireConfirmed } from '../../../lib/umi/requireConfirmed.js'
 import umiSendAndConfirmTransaction from '../../../lib/umi/sendAndConfirm.js'
 
 export default class AddPresale extends TransactionCommand<typeof AddPresale> {
@@ -23,12 +30,15 @@ Presale buckets offer fixed-price token allocations where:
 - Claims are available after the claim period starts
 
 The bucket requires start/end conditions for deposits and claims.
-Use Unix timestamps for absolute times.`
+Use Unix timestamps for absolute times.
+
+--endBehavior is required: it routes the raised quote tokens to other buckets
+(usually an unlocked bucket) and its percentages must total 10000 bps, or the
+Genesis program refuses to finalize the launch.`
 
   static override examples = [
-    '$ mplx genesis bucket add-presale GenesisAddress... --allocation 500000000 --quoteCap 1000000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600',
-    '$ mplx genesis bucket add-presale GenesisAddress... --allocation 1000000000 --quoteCap 5000000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600 --claimEnd 1704240000',
-    '$ mplx genesis bucket add-presale GenesisAddress... --allocation 1000000000 --quoteCap 5000000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600 --claimEnd 1704240000 --endBehavior "<BUCKET_ADDRESS>:10000"',
+    '$ mplx genesis bucket add-presale GenesisAddress... --allocation 500000000 --quoteCap 1000000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600 --endBehavior "<UNLOCKED_BUCKET_ADDRESS>:10000"',
+    '$ mplx genesis bucket add-presale GenesisAddress... --allocation 1000000000 --quoteCap 5000000000 --depositStart 1704067200 --depositEnd 1704153600 --claimStart 1704153600 --claimEnd 1704240000 --endBehavior "<TREASURY_BUCKET>:8000" --endBehavior "<TEAM_BUCKET>:2000"',
   ]
 
   static override usage = 'genesis bucket add-presale [GENESIS] [FLAGS]'
@@ -72,9 +82,9 @@ Use Unix timestamps for absolute times.`
       required: true,
     }),
     endBehavior: Flags.string({
-      description: 'End behavior in format <destinationBucketAddress>:<percentageBps> (can specify multiple)',
+      description: 'Where the raised quote tokens go, as <destinationBucketAddress>:<percentageBps> (can specify multiple; must total 10000)',
       multiple: true,
-      required: false,
+      required: true,
     }),
     minimumDeposit: Flags.string({
       description: 'Minimum deposit amount per transaction (in quote token base units)',
@@ -126,26 +136,21 @@ Use Unix timestamps for absolute times.`
       const claimStartCondition = createTimeAbsoluteCondition(claimStart)
       const claimEndCondition = createTimeAbsoluteCondition(claimEnd)
 
-      // Parse end behaviors
-      const endBehaviors = (flags.endBehavior ?? []).map((behavior: string) => {
-        const [destinationBucketAddr, percentageBpsStr] = behavior.split(':')
-        if (!destinationBucketAddr || !percentageBpsStr) {
-          throw new Error(`Invalid end behavior format: "${behavior}". Expected format: <destinationBucketAddress>:<percentageBps>`)
-        }
-        const percentageBps = Number(percentageBpsStr)
-        if (!Number.isInteger(percentageBps) || percentageBps < 0 || percentageBps > 10000) {
-          throw new Error(
-            `Invalid percentageBps "${percentageBpsStr}" in "${behavior}". Expected an integer between 0 and 10000`
-          )
-        }
-        return {
-          __kind: 'SendQuoteTokenPercentage' as const,
-          processed: false,
-          percentageBps,
-          padding: new Array(4).fill(0),
-          destinationBucket: publicKey(destinationBucketAddr),
-        }
-      })
+      // Parse and check end behaviors before any transaction is sent: the
+      // program refuses to finalize a presale whose quote routing does not
+      // total exactly 10000 bps (IncompleteQuoteRouting, 277).
+      const endBehaviors = parseEndBehaviors(flags.endBehavior)
+      validateQuoteRouting(endBehaviors)
+
+      // The program only checks destinations at finalize (269); check them now.
+      spinner.text = 'Checking destination buckets...'
+      const destinationWarnings = await checkBehaviorDestinations(
+        this.context.umi,
+        genesisAddress,
+        endBehaviors,
+        retryContextFlags(this.flags),
+      )
+      for (const warning of destinationWarnings) this.warn(warning)
 
       // Build the add presale bucket transaction
       spinner.text = 'Adding presale bucket...'
@@ -177,7 +182,7 @@ Use Unix timestamps for absolute times.`
         steppedDepositLimit: none(),
       })
 
-      const result = await umiSendAndConfirmTransaction(this.context.umi, transaction)
+      const signature = requireConfirmed(await umiSendAndConfirmTransaction(this.context.umi, transaction), 'Add presale bucket')
 
       // Get the bucket PDA
       const [bucketPda] = findPresaleBucketV2Pda(this.context.umi, {
@@ -193,16 +198,15 @@ Use Unix timestamps for absolute times.`
       if (endBehaviors.length > 0) {
         try {
           spinner.text = 'Setting end behaviors...'
-          const setBehaviorsTx = setPresaleBucketV2Behaviors(this.context.umi, {
-            genesisAccount: genesisAddress,
-            bucket: bucketPda,
-            authority: this.context.umi.identity,
-            payer: this.context.payer,
-            padding: new Array(3).fill(0),
+          behaviorsSignature = await setSaleBucketBehaviors(
+            this.context.umi,
+            this.context.umi.identity,
+            this.context.payer,
+            genesisAddress,
+            'presale',
+            bucketPda,
             endBehaviors,
-          })
-          const behaviorsResult = await umiSendAndConfirmTransaction(this.context.umi, setBehaviorsTx)
-          behaviorsSignature = txSignatureToString(behaviorsResult.transaction.signature as Uint8Array)
+          )
         } catch (error) {
           behaviorsError = error
         }
@@ -211,8 +215,9 @@ Use Unix timestamps for absolute times.`
       if (behaviorsError) {
         spinner.warn('Bucket created but failed to set end behaviors')
         this.warn(
-          `End behaviors were not set. Run setPresaleBucketV2Behaviors manually for bucket ${bucketPda}.\n` +
-          `Error: ${behaviorsError instanceof Error ? behaviorsError.message : String(behaviorsError)}`
+          `End behaviors were not set for bucket ${bucketPda}, so the launch cannot be finalized yet.\n` +
+          `Error: ${behaviorsError instanceof Error ? behaviorsError.message : String(behaviorsError)}\n` +
+          `Retry with:\n  ${setBehaviorsCommand(String(genesisAddress), String(bucketPda), endBehaviors, retryContextFlags(this.flags))}`
         )
       }
 
@@ -240,13 +245,13 @@ Use Unix timestamps for absolute times.`
       this.log(`  Claim Start: ${new Date(Number(claimStart) * 1000).toISOString()}`)
       this.log(`  Claim End: ${new Date(Number(claimEnd) * 1000).toISOString()}`)
       this.log('')
-      this.log(`Transaction: ${txSignatureToString(result.transaction.signature as Uint8Array)}`)
+      this.log(`Transaction: ${signature}`)
       this.log('')
       this.log(
         generateExplorerUrl(
           this.context.explorer,
           this.context.chain,
-          txSignatureToString(result.transaction.signature as Uint8Array),
+          signature,
           'transaction'
         )
       )
@@ -273,8 +278,8 @@ Use Unix timestamps for absolute times.`
         genesisAccount: genesisAddress.toString(),
         bucket: bucketPda.toString(),
         bucketIndex,
-        signature: txSignatureToString(result.transaction.signature as Uint8Array),
-        explorer: generateExplorerUrl(this.context.explorer, this.context.chain, txSignatureToString(result.transaction.signature as Uint8Array), 'transaction'),
+        signature,
+        explorer: generateExplorerUrl(this.context.explorer, this.context.chain, signature, 'transaction'),
       }
 
     } catch (error) {

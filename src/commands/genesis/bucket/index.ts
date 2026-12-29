@@ -24,6 +24,7 @@ export default class GenesisBucket extends Command {
     this.log('  genesis bucket add-launch-pool  Add a launch pool bucket')
     this.log('  genesis bucket add-presale      Add a presale bucket')
     this.log('  genesis bucket add-unlocked     Add an unlocked (treasury) bucket')
+    this.log('  genesis bucket set-behaviors    Set end behaviors on a launch pool or presale bucket')
     this.log('  genesis bucket fetch            Fetch bucket details')
     this.log('')
     this.log('Run "mplx genesis bucket <command> --help" for more information.')

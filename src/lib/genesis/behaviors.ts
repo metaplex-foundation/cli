@@ -240,13 +240,57 @@ export async function checkBehaviorDestinations(
 /*  Recovery command                                                   */
 /* ------------------------------------------------------------------ */
 
+/** Public endpoints that never carry an API key. Any other RPC URL may hold one in its host, path or query. */
+const PUBLIC_RPC_HOSTS = new Set([
+  '127.0.0.1',
+  'api.devnet.solana.com',
+  'api.mainnet-beta.solana.com',
+  'api.testnet.solana.com',
+  'localhost',
+])
+
+function isPublicRpcUrl(rpc: string): boolean {
+  try {
+    const url = new URL(rpc)
+    return PUBLIC_RPC_HOSTS.has(url.hostname) && url.pathname === '/' && !url.search && !url.hash && !url.username && !url.password
+  } catch {
+    return false
+  }
+}
+
+function shellQuote(value: string): string {
+  return /^[\w%+,./:=@-]+$/.test(value) ? value : `'${value.replaceAll("'", String.raw`'\''`)}'`
+}
+
+/**
+ * The --config, --keypair, --payer and --rpc overrides a command was run with,
+ * so a printed retry command targets the same cluster and signer. Keypair and
+ * config values are file or ledger paths, so they are printed. An RPC URL can
+ * contain an API key, so it is replaced by a placeholder unless it is a known
+ * public endpoint.
+ */
+export function retryContextFlags(flags: { config?: string; keypair?: string; payer?: string; rpc?: string }): string[] {
+  const result: string[] = []
+  if (flags.config) result.push('--config', shellQuote(flags.config))
+  if (flags.keypair) result.push('--keypair', shellQuote(flags.keypair))
+  if (flags.payer) result.push('--payer', shellQuote(flags.payer))
+  if (flags.rpc) result.push('--rpc', isPublicRpcUrl(flags.rpc) ? flags.rpc : "'<YOUR_RPC_URL>'")
+  return result
+}
+
 /** The `mplx genesis bucket set-behaviors` command that sets these behaviors on an existing bucket. */
-export function setBehaviorsCommand(genesisAccount: string, bucket: string, behaviors: SaleBucketBehavior[]): string {
+export function setBehaviorsCommand(
+  genesisAccount: string,
+  bucket: string,
+  behaviors: SaleBucketBehavior[],
+  contextFlags: string[] = [],
+): string {
   const parts = ['mplx genesis bucket set-behaviors', genesisAccount, '--bucket', bucket]
   for (const b of behaviors) {
     parts.push(FLAG_FOR_KIND[b.__kind], `${b.destinationBucket}:${b.percentageBps}`)
   }
 
+  parts.push(...contextFlags)
   return parts.join(' ')
 }
 
@@ -283,6 +327,11 @@ function genesisErrorCode(error: unknown): number | undefined {
   return match ? Number.parseInt(match[1], 16) : undefined
 }
 
+const SET_BEHAVIORS_FIX = 'so the behaviors can still be fixed with "mplx genesis bucket set-behaviors <GENESIS> --bucket <BUCKET> ..." before finalizing again.'
+
+// 279 is raised for claim schedule buckets, which set-behaviors does not support.
+const CLAIM_SCHEDULE_FIX = 'but the CLI cannot set this behavior. Set it with setClaimScheduleBucketV2Behaviors from the @metaplex-foundation/genesis SDK before finalizing again.'
+
 /** Returns a readable hint when the Genesis program failed with 269 or 277–280, else undefined. */
 export function finalizeErrorHint(error: unknown): string | undefined {
   const code = genesisErrorCode(error)
@@ -291,5 +340,5 @@ export function finalizeErrorHint(error: unknown): string | undefined {
   const hint = FINALIZE_ERROR_HINTS[code]
   if (!hint) return undefined
 
-  return `${hint} The Genesis account is not finalized, so the behaviors can still be fixed with "mplx genesis bucket set-behaviors <GENESIS> --bucket <BUCKET> ..." before finalizing again.`
+  return `${hint} The Genesis account is not finalized, ${code === 279 ? CLAIM_SCHEDULE_FIX : SET_BEHAVIORS_FIX}`
 }

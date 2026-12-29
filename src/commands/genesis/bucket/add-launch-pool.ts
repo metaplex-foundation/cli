@@ -9,7 +9,6 @@ import {
   LaunchPoolV2ExtensionArgs,
   LinearBpsScheduleV2Args,
   safeFetchGenesisAccountV2,
-  setLaunchPoolBucketV2Behaviors,
 } from '@metaplex-foundation/genesis'
 import { publicKey } from '@metaplex-foundation/umi'
 import { Args, Flags } from '@oclif/core'
@@ -23,11 +22,14 @@ import {
   checkBehaviorDestinations,
   parseEndBehaviors,
   parseFailureReallocations,
+  retryContextFlags,
   SaleBucketBehavior,
   setBehaviorsCommand,
   validateFailureReallocation,
   validateQuoteRouting,
 } from '../../../lib/genesis/behaviors.js'
+import { setSaleBucketBehaviors } from '../../../lib/genesis/operations.js'
+import { requireConfirmed } from '../../../lib/umi/requireConfirmed.js'
 import umiSendAndConfirmTransaction from '../../../lib/umi/sendAndConfirm.js'
 
 export default class AddLaunchPool extends TransactionCommand<typeof AddLaunchPool> {
@@ -293,7 +295,7 @@ Optional floor and ceiling:
             payer: this.context.payer,
           })
           const extensionsResult = await umiSendAndConfirmTransaction(this.context.umi, extensionsTx)
-          extensionsSignature = txSignatureToString(extensionsResult.transaction.signature as Uint8Array)
+          extensionsSignature = requireConfirmed(extensionsResult, 'Extensions')
         } catch (error) {
           extensionsError = error
         }
@@ -305,17 +307,15 @@ Optional floor and ceiling:
       if (endBehaviors.length > 0) {
         try {
           spinner.text = 'Setting end behaviors...'
-          const setBehaviorsTx = setLaunchPoolBucketV2Behaviors(this.context.umi, {
-            genesisAccount: genesisAddress,
-            bucket: bucketPda,
-            authority: this.context.umi.identity,
-            payer: this.context.payer,
-            padding: new Array(3).fill(0),
+          behaviorsSignature = await setSaleBucketBehaviors(
+            this.context.umi,
+            this.context.umi.identity,
+            this.context.payer,
+            genesisAddress,
+            'launch-pool',
+            bucketPda,
             endBehaviors,
-          })
-
-          const behaviorsResult = await umiSendAndConfirmTransaction(this.context.umi, setBehaviorsTx)
-          behaviorsSignature = txSignatureToString(behaviorsResult.transaction.signature as Uint8Array)
+          )
         } catch (error) {
           behaviorsError = error
         }
@@ -334,7 +334,7 @@ Optional floor and ceiling:
         this.warn(
           `End behaviors were not set for bucket ${bucketPda}, so the launch cannot be finalized yet.\n` +
           `Error: ${behaviorsError instanceof Error ? behaviorsError.message : String(behaviorsError)}\n` +
-          `Retry with:\n  ${setBehaviorsCommand(String(genesisAddress), String(bucketPda), endBehaviors)}`
+          `Retry with:\n  ${setBehaviorsCommand(String(genesisAddress), String(bucketPda), endBehaviors, retryContextFlags(this.flags))}`
         )
       }
 

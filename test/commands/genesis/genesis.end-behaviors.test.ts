@@ -2,8 +2,9 @@ import { findUnlockedBucketV2Pda } from '@metaplex-foundation/genesis'
 import { publicKey } from '@metaplex-foundation/umi'
 import { createUmi } from '@metaplex-foundation/umi-bundle-defaults'
 import { expect } from 'chai'
+import { spawn } from 'node:child_process'
 
-import { TEST_RPC, runCli } from '../../runCli'
+import { CLI_PATH, KEYPAIR_PATH, TEST_RPC, runCli } from '../../runCli'
 import { addUnlockedBucket, createGenesisAccount, getActiveClaimTimestamps, getGenesisTimestamps, stripAnsi } from './genesishelpers'
 
 const TEST_WALLET = 'TESTfCYwTPxME2cAnPcKvvF5xdPah3PY7naYQEP2kkx'
@@ -18,6 +19,51 @@ const runCliFailure = async (args: string[]): Promise<string> => {
 
     throw new Error(`Expected "${args.slice(0, 3).join(' ')}" to fail`)
 }
+
+const DOWN = '\u001B[B'
+
+/**
+ * Runs the interactive wizard, answering each prompt once its text appears.
+ * Prompts must appear in the given order.
+ */
+const runWizard = (answers: [prompt: string, answer: string][]): Promise<string> => new Promise((resolve, reject) => {
+    const child = spawn('node', [CLI_PATH, 'genesis', 'create', '--wizard', '-r', TEST_RPC, '-k', KEYPAIR_PATH])
+    const pending = [...answers]
+    let output = ''
+    let unread = ''
+    let answered: string | undefined
+    // A prompt that never appears would otherwise keep the process, and mocha, alive.
+    const timer = setTimeout(() => child.kill(), 110_000)
+    const onData = (data: Buffer) => {
+        output += data
+        unread += stripAnsi(String(data))
+        // Menus redraw their text on every key, so wait for the answered line
+        // (✔) before looking for the next prompt.
+        if (answered) {
+            const done = unread.indexOf('✔')
+            if (done === -1 || !unread.includes(answered, done)) return
+            unread = unread.slice(unread.indexOf(answered, done) + answered.length)
+            answered = undefined
+        }
+
+        if (pending.length === 0 || !unread.includes(pending[0][0])) return
+        const [prompt, answer] = pending.shift()!
+        answered = prompt
+        unread = ''
+        // Let the prompt attach its key listener before typing.
+        setTimeout(() => child.stdin.write(`${answer}\n`), 200)
+    }
+
+    child.stdout.on('data', onData)
+    child.stderr.on('data', onData)
+    child.on('error', reject)
+    child.on('close', code => {
+        clearTimeout(timer)
+        const text = stripAnsi(output).replaceAll(/[\s›]+/g, ' ')
+        if (code === 0 && pending.length === 0) resolve(text)
+        else reject(new Error(`Wizard exited with ${code}, waiting for "${pending[0]?.[0]}":\n${text}`))
+    })
+})
 
 const finalize = async (genesis: string) => {
     const { code, stderr, stdout } = await runCli(['genesis', 'finalize', genesis])
@@ -125,6 +171,16 @@ describe('genesis sale bucket end behaviors', () => {
             pool = stripAnsi(stdout).match(/Bucket Address: ([\dA-Za-z]+)/)![1]
         })
 
+        it('repeats the RPC and keypair in the retry command when setting behaviors fails', async () => {
+            // Too many behaviors for one transaction, so the bucket is created and the second step fails.
+            const { genesisAddress } = await createGenesisAccount({ name: 'Retry Token', symbol: 'RTY' })
+            const { bucketAddress } = await addUnlockedBucket(genesisAddress, TEST_WALLET, { allocation: '0', ...claim })
+            const behaviors = Array.from({ length: 50 }, () => ['--endBehavior', `${bucketAddress}:200`]).flat()
+            const out = await runCliFailure([...launchPoolArgs(genesisAddress), ...behaviors])
+            expect(out).to.contain(`set-behaviors ${genesisAddress} --bucket`)
+            expect(out.replaceAll(' ', '')).to.contain(`--keypair${KEYPAIR_PATH}--rpc${TEST_RPC}`)
+        })
+
         it('finalize fails with the InvalidBehaviorDestination hint', async () => {
             const out = await runCliFailure(['genesis', 'finalize', genesis])
             expect(out).to.contain('InvalidBehaviorDestination: a behavior destination is not a bucket')
@@ -146,5 +202,54 @@ describe('genesis sale bucket end behaviors', () => {
             expect(code, err).to.equal(0)
             expect(out).to.contain('Status: Finalized')
         })
+    })
+
+    describe('wizard launch pool whose extensions fail', () => {
+        it('still tracks, routes and warns about the pool', async () => {
+            const out = await runWizard([
+                ['Register on the Metaplex platform?', 'n'],
+                ['Token name:', 'Wizard Token'],
+                ['Token symbol:', 'WIZ'],
+                ['Total supply', '1000000000'],
+                ['Decimals:', ''],
+                ['Token metadata URI', ''],
+                ['Funding mode:', ''],
+                ['Use a custom quote token?', 'n'],
+                ['Add a bucket:', ''],
+                ['Token allocation for this launch pool', '1000000000'],
+                ['Bucket index:', ''],
+                ['Deposit start', timestamps.depositStart],
+                ['Deposit end', timestamps.depositEnd],
+                ['Claim start', timestamps.claimStart],
+                ['Claim end', timestamps.claimEnd],
+                ['Add optional extensions', 'y'],
+                // The program rejects a zero minimum deposit, after the bucket is created.
+                ['Minimum deposit amount', '0'],
+                ['Maximum deposit limit', ''],
+                ['Minimum quote token threshold', '1000'],
+                ['Soft cap', ''],
+                // Done is refused: the pool exists, so it needs an unlocked bucket.
+                ['Add a bucket:', `${DOWN}${DOWN}${DOWN}`],
+                ['Add a bucket:', `${DOWN}${DOWN}`],
+                ['Recipient wallet address:', TEST_WALLET],
+                ['Token allocation', '0'],
+                ['Bucket index:', ''],
+                ['Claim start', claim.claimStart],
+                ['Claim end', claim.claimEnd],
+                ['Add a bucket:', `${DOWN}${DOWN}${DOWN}`],
+                ['Launch Pool #0: which bucket', ''],
+                ['if the minimum raise is not met', ''],
+                ['Finalize the Genesis account now?', 'y'],
+                ['Register this launch on the Metaplex platform?', 'n'],
+            ])
+
+            expect(out).to.contain('Launch pool bucket added, but setting its optional settings failed')
+            expect(out).to.contain('was created without: minimum deposit, minimum quote token threshold')
+            expect(out).to.contain('Add an unlocked bucket')
+            expect(out).to.contain('Finalizing locks the launch without them')
+            // The default is now No.
+            expect(out).to.match(/Finalize the Genesis account now\? \(y\/N\)/)
+            expect(out).to.contain('Genesis account finalized!')
+        }).timeout(120_000)
     })
 })

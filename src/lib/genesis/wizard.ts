@@ -3,8 +3,9 @@ import {
   registerLaunch,
   GenesisApiConfig,
   safeFetchGenesisAccountV2,
+  safeFetchLaunchPoolBucketV2,
 } from '@metaplex-foundation/genesis'
-import { Umi, Signer, publicKey } from '@metaplex-foundation/umi'
+import { PublicKey, Umi, Signer, publicKey } from '@metaplex-foundation/umi'
 import { confirm } from '@inquirer/prompts'
 import ora from 'ora'
 
@@ -53,6 +54,8 @@ export interface WizardContext {
   commitment: string
   explorer: ExplorerType
   apiUrl: string
+  /** Global flag overrides to repeat in printed retry commands (see retryContextFlags). */
+  retryFlags?: string[]
 }
 
 export interface WizardLogger {
@@ -207,6 +210,32 @@ export function bucketLoopExitBlocker(saleBucketCount: number, unlockedBucketCou
     'to an unlocked bucket, or the Genesis program refuses to finalize the launch.'
 }
 
+const LAUNCH_POOL_SETTINGS = [
+  { extension: 'minimumDepositAmount', label: 'minimum deposit', param: 'minimumDeposit' },
+  { extension: 'depositLimit', label: 'deposit limit', param: 'depositLimit' },
+  { extension: 'minimumQuoteTokenThreshold', label: 'minimum quote token threshold', param: 'minimumQuoteTokenThreshold' },
+  { extension: 'softCap', label: 'soft cap', param: 'softCap' },
+] as const
+
+type LaunchPoolSettings = Partial<Record<(typeof LAUNCH_POOL_SETTINGS)[number]['param'], string>>
+
+/**
+ * Lists the requested optional settings that a launch pool does not have
+ * on-chain, after its extensions transaction failed. If the bucket cannot be
+ * read, every requested setting is listed.
+ */
+export async function missingLaunchPoolSettings(
+  umi: Pick<Umi, 'rpc'>,
+  bucket: PublicKey,
+  requested: LaunchPoolSettings,
+): Promise<string[]> {
+  const wanted = LAUNCH_POOL_SETTINGS.filter(({ param }) => requested[param])
+  const account = await safeFetchLaunchPoolBucketV2(umi, bucket).catch(() => null)
+  return wanted
+    .filter(({ extension }) => !account || account.extensions[extension].__option === 'None')
+    .map(({ label }) => label)
+}
+
 interface SpinnerLike {
   fail: (text?: string) => unknown
   start: (text?: string) => unknown
@@ -232,8 +261,15 @@ export async function routeSaleBuckets(
   unlockedBuckets: RoutingDestination[],
   logger: Pick<WizardLogger, 'log' | 'warn'>,
   deps: RouteSaleBucketsDeps,
+  retryFlags: string[] = [],
 ): Promise<boolean> {
   if (saleBuckets.length === 0) return true
+
+  const manualFix = (sale: WizardSaleBucket) => [
+    `mplx genesis bucket set-behaviors ${genesisAccount} --bucket ${sale.bucketPda} --endBehavior <UNLOCKED_BUCKET>:${FULL_BPS}`,
+    ...(sale.threshold ? [`--failureReallocation <UNLOCKED_BUCKET>:${FULL_BPS}`] : []),
+    ...retryFlags,
+  ].join(' ')
 
   if (unlockedBuckets.length === 0) {
     logger.warn(
@@ -241,9 +277,7 @@ export async function routeSaleBuckets(
       'and no unlocked bucket was added to receive them.',
     )
     for (const sale of saleBuckets) {
-      logger.log(`  Fix ${sale.label}: mplx genesis bucket add-unlocked ${genesisAccount} ..., then ` +
-        `mplx genesis bucket set-behaviors ${genesisAccount} --bucket ${sale.bucketPda} --endBehavior <UNLOCKED_BUCKET>:${FULL_BPS}` +
-        (sale.threshold ? ` --failureReallocation <UNLOCKED_BUCKET>:${FULL_BPS}` : ''))
+      logger.log(`  Fix ${sale.label}: ${['mplx genesis bucket add-unlocked', genesisAccount, '...', ...retryFlags].join(' ')}, then ${manualFix(sale)}`)
     }
 
     return false
@@ -271,9 +305,8 @@ export async function routeSaleBuckets(
       spinner.fail(`Failed to set end behaviors for ${sale.label}`)
       logger.warn(`Error: ${error instanceof Error ? error.message : String(error)}`)
       logger.log(behaviors
-        ? `  Retry with: ${setBehaviorsCommand(genesisAccount, sale.bucketPda, behaviors)}`
-        : `  Fix with: mplx genesis bucket set-behaviors ${genesisAccount} --bucket ${sale.bucketPda} --endBehavior <UNLOCKED_BUCKET>:${FULL_BPS}` +
-          (sale.threshold ? ` --failureReallocation <UNLOCKED_BUCKET>:${FULL_BPS}` : ''))
+        ? `  Retry with: ${setBehaviorsCommand(genesisAccount, sale.bucketPda, behaviors, retryFlags)}`
+        : `  Fix with: ${manualFix(sale)}`)
     }
   }
 
@@ -330,6 +363,7 @@ export async function runManualWizard(
   // destinations offered for that.
   const saleBuckets: WizardSaleBucket[] = []
   const unlockedBuckets: RoutingDestination[] = []
+  let settingsMissing = false
 
   // eslint-disable-next-line no-constant-condition
   while (true) {
@@ -358,7 +392,24 @@ export async function runManualWizard(
           publicKey(quoteMintPubkey),
           params,
         )
-        bucketSpinner.succeed(`Launch pool bucket added: ${result.bucketPda}`)
+        // The bucket exists even when its extensions failed, so it is always
+        // tracked: it still has to be routed before the launch can finalize.
+        if (result.extensionsError) {
+          const { extensionsError } = result
+          bucketSpinner.warn(`Launch pool bucket added, but setting its optional settings failed: ${result.bucketPda}`)
+          logger.warn(`Error: ${extensionsError instanceof Error ? extensionsError.message : String(extensionsError)}`)
+          const missing = await missingLaunchPoolSettings(ctx.umi, result.bucketPda, params)
+          if (missing.length > 0) {
+            settingsMissing = true
+            logger.warn(
+              `Launch Pool #${params.bucketIndex} was created without: ${missing.join(', ')}. ` +
+              'The CLI cannot add these to an existing bucket.',
+            )
+          }
+        } else {
+          bucketSpinner.succeed(`Launch pool bucket added: ${result.bucketPda}`)
+        }
+
         bucketCounts.launchPool++
         totalBuckets++
         bucketSummary.push(`  Launch Pool #${params.bucketIndex}: ${result.bucketPda}`)
@@ -366,6 +417,8 @@ export async function runManualWizard(
           kind: 'launch-pool',
           label: `Launch Pool #${params.bucketIndex}`,
           bucketPda: String(result.bucketPda),
+          // Kept even if the extensions failed: a timed-out transaction can still
+          // land, and a failure reallocation without a threshold never triggers.
           threshold: params.minimumQuoteTokenThreshold,
         })
       } else if (choice === 'presale') {
@@ -431,7 +484,7 @@ export async function runManualWizard(
         behaviors,
       ),
       spinner: () => ora(),
-    })
+    }, ctx.retryFlags)
   }
 
   // Step 4: Optional finalize
@@ -441,9 +494,14 @@ export async function runManualWizard(
 
   if (totalBuckets > 0 && !routingComplete) {
     logger.log('Skipping finalize: not every sale bucket has its proceeds routed, so the program would refuse it.')
-    logger.log('Fix each bucket with the set-behaviors command shown above, then run: mplx genesis finalize ' + genesisAccountPda)
+    logger.log('Fix each bucket with the set-behaviors command shown above, then run: ' +
+      ['mplx genesis finalize', genesisAccountPda, ...(ctx.retryFlags ?? [])].join(' '))
   } else if (totalBuckets > 0) {
-    const shouldFinalize = await confirm({ message: 'Finalize the Genesis account now?', default: true })
+    if (settingsMissing) {
+      logger.warn('A launch pool is missing settings you asked for (see above). Finalizing locks the launch without them.')
+    }
+
+    const shouldFinalize = await confirm({ message: 'Finalize the Genesis account now?', default: !settingsMissing })
     if (shouldFinalize) {
       const finalizeSpinner = ora('Finalizing Genesis account...').start()
       try {

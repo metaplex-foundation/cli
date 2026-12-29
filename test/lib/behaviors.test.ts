@@ -7,6 +7,7 @@ import {
   finalizeErrorHint,
   parseEndBehaviors,
   parseFailureReallocations,
+  retryContextFlags,
   setBehaviorsCommand,
   validateFailureReallocation,
   validateQuoteRouting,
@@ -97,6 +98,13 @@ describe('genesis sale bucket behaviors', () => {
       expect(finalizeErrorHint(new Error(genesisFailure('0x115')))).to.match(/set-behaviors/)
     })
 
+    it('does not suggest set-behaviors for 279, which is about claim schedule buckets', () => {
+      const hint = finalizeErrorHint(new Error(genesisFailure('0x117')))
+      expect(hint).to.match(/MissingCancelReallocationBehavior/)
+      expect(hint).to.include('setClaimScheduleBucketV2Behaviors')
+      expect(hint).to.not.include('set-behaviors')
+    })
+
     it('ignores codes not raised by the Genesis program', () => {
       // Same number from another program in the transaction.
       expect(finalizeErrorHint(new Error(
@@ -123,6 +131,46 @@ describe('genesis sale bucket behaviors', () => {
       expect(setBehaviorsCommand('GEN', 'POOL', behaviors)).to.equal(
         `mplx genesis bucket set-behaviors GEN --bucket POOL --endBehavior ${BUCKET_A}:8000 ` +
         `--endBehavior ${BUCKET_B}:2000 --failureReallocation ${BUCKET_A}:10000`,
+      )
+    })
+  })
+
+  describe('retryContextFlags', () => {
+    it('is empty without overrides', () => {
+      expect(retryContextFlags({})).to.deep.equal([])
+    })
+
+    it('keeps the config, keypair and payer paths, quoted for the shell', () => {
+      expect(retryContextFlags({
+        config: '/tmp/my config.json', keypair: 'usb://ledger?key=0', payer: "/tmp/it's.json",
+      }).join(' ')).to.equal(
+        String.raw`--config '/tmp/my config.json' --keypair 'usb://ledger?key=0' --payer '/tmp/it'\''s.json'`,
+      )
+    })
+
+    it('prints known public RPC endpoints', () => {
+      for (const rpc of ['http://127.0.0.1:8899', 'http://localhost:8899', 'https://api.devnet.solana.com/']) {
+        expect(retryContextFlags({ rpc })).to.deep.equal(['--rpc', rpc])
+      }
+    })
+
+    it('never prints an RPC URL that could hold an API key', () => {
+      for (const rpc of [
+        'https://devnet.helius-rpc.com/?api-key=SECRET',
+        'https://SECRET.example-rpc.com',
+        'https://example-rpc.com/v2/SECRET',
+        'https://api.devnet.solana.com/?key=SECRET',
+        'https://user:SECRET@api.devnet.solana.com',
+        'http://localhost:8899/SECRET',
+        'SECRET',
+      ]) {
+        expect(retryContextFlags({ rpc }), rpc).to.deep.equal(['--rpc', "'<YOUR_RPC_URL>'"])
+      }
+    })
+
+    it('is appended to the retry command', () => {
+      expect(setBehaviorsCommand('GEN', 'POOL', parseEndBehaviors([`${BUCKET_A}:10000`]), ['--keypair', 'k.json'])).to.equal(
+        `mplx genesis bucket set-behaviors GEN --bucket POOL --endBehavior ${BUCKET_A}:10000 --keypair k.json`,
       )
     })
   })

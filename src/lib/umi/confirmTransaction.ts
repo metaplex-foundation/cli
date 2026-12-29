@@ -48,7 +48,7 @@ const umiConfirmTransaction = async (
       error = 'Transaction not found'
       confirmed = false
     }
-  } else if (confirmation.context.slot && confirmation.context.slot > 0) {
+  } else if (confirmation.context.slot && confirmation.context.slot > 0 && !confirmation.value?.err) {
     confirmed = true
     error = null
   } else {

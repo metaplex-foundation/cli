@@ -113,5 +113,24 @@ describe('genesis wizard sale bucket routing', () => {
       expect(out).to.include(`Retry with: mplx genesis bucket set-behaviors ${GENESIS} --bucket Pool1111 --endBehavior ${UNLOCKED.address}:10000`)
       expect(out).to.not.include('Pre1111')
     })
+
+    it('repeats the global flags in every printed fix', async () => {
+      const deps: RouteSaleBucketsDeps = {
+        prompt: async () => ({ quoteDestination: UNLOCKED.address }),
+        async setBehaviors() { throw new Error('not confirmed') },
+        spinner,
+      }
+      const flags = ['--keypair', 'k.json', '--rpc', "'<YOUR_RPC_URL>'"]
+      const suffix = ` --keypair k.json --rpc '<YOUR_RPC_URL>'`
+
+      const retry = makeLogger()
+      await routeSaleBuckets(GENESIS, [POOL], [UNLOCKED], retry.logger, deps, flags)
+      expect(retry.lines.join('\n')).to.include(`--endBehavior ${UNLOCKED.address}:10000${suffix}`)
+
+      const fix = makeLogger()
+      await routeSaleBuckets(GENESIS, [POOL], [], fix.logger, deps, flags)
+      expect(fix.lines.join('\n')).to.include(`--endBehavior <UNLOCKED_BUCKET>:10000${suffix}`)
+      expect(fix.lines.join('\n')).to.include(`add-unlocked ${GENESIS} ...${suffix}, then`)
+    })
   })
 })

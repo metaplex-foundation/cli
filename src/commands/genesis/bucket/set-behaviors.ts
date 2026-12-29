@@ -68,7 +68,7 @@ Behaviors cannot be changed after the Genesis account is finalized.`
 
   static override usage = 'genesis bucket set-behaviors [GENESIS] [FLAGS]'
 
-  public async run(): Promise<unknown> {
+  public async run() {
     const { args, flags } = await this.parse(SetBehaviors)
     const spinner = ora('Fetching Genesis account...').start()
 

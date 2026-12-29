@@ -26,6 +26,7 @@ import {
   some,
 } from '@metaplex-foundation/umi'
 
+import { requireConfirmed } from '../umi/requireConfirmed.js'
 import umiSendAndConfirmTransaction from '../umi/sendAndConfirm.js'
 import { txSignatureToString } from '../util.js'
 import { validateSoftCap } from './softCap.js'
@@ -173,6 +174,12 @@ export async function createGenesisAccount(
 /*  Add Launch Pool Bucket                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Creates the bucket, then sets its optional extensions in a second
+ * transaction. If only the second fails the bucket already exists on-chain, so
+ * that error is returned as `extensionsError` instead of thrown: the caller must
+ * still track the bucket.
+ */
 export async function addLaunchPoolBucket(
   umi: Umi,
   signer: Signer,
@@ -181,7 +188,7 @@ export async function addLaunchPoolBucket(
   baseMint: PublicKey,
   quoteMint: PublicKey,
   params: AddLaunchPoolParams,
-): Promise<{ bucketPda: PublicKey; signature: string }> {
+): Promise<{ bucketPda: PublicKey; extensionsError?: unknown; signature: string }> {
   const depositStartCondition = createTimeAbsoluteCondition(BigInt(params.depositStart))
   const depositEndCondition = createTimeAbsoluteCondition(BigInt(params.depositEnd))
   const claimStartCondition = createTimeAbsoluteCondition(BigInt(params.claimStart))
@@ -241,9 +248,9 @@ export async function addLaunchPoolBucket(
       payer,
     })
     try {
-      await umiSendAndConfirmTransaction(umi, extensionsTx)
-    } catch (err) {
-      throw new Error(`Bucket created but extensions failed. Bucket PDA: ${bucketPda}. Original error: ${err}`)
+      requireConfirmed(await umiSendAndConfirmTransaction(umi, extensionsTx), 'Extensions')
+    } catch (error) {
+      return { bucketPda, extensionsError: error, signature }
     }
   }
 
@@ -355,7 +362,7 @@ export async function addUnlockedBucket(
 /**
  * Sets the end behaviors of a launch pool or presale bucket (replacing any
  * already set). Callers check the behaviors with validateQuoteRouting /
- * validateFailureReallocation first.
+ * validateFailureReallocation first. Throws unless the transaction is confirmed.
  */
 export async function setSaleBucketBehaviors(
   umi: Umi,
@@ -378,8 +385,7 @@ export async function setSaleBucketBehaviors(
     ? setLaunchPoolBucketV2Behaviors(umi, args)
     : setPresaleBucketV2Behaviors(umi, args)
 
-  const result = await umiSendAndConfirmTransaction(umi, transaction)
-  return txSignatureToString(result.transaction.signature as Uint8Array)
+  return requireConfirmed(await umiSendAndConfirmTransaction(umi, transaction), 'End behaviors')
 }
 
 /* ------------------------------------------------------------------ */

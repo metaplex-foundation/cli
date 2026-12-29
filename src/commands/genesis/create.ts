@@ -14,6 +14,7 @@ import { generateExplorerUrl } from '../../explorers.js'
 import { GENESIS_CREATE_COMPUTE_UNIT_LIMIT } from '../../lib/genesis/operations.js'
 import { txSignatureToString } from '../../lib/util.js'
 import umiSendAndConfirmTransaction from '../../lib/umi/sendAndConfirm.js'
+import { retryContextFlags } from '../../lib/genesis/behaviors.js'
 import { runApiWizard, runManualWizard, WizardContext, WizardLogger } from '../../lib/genesis/wizard.js'
 
 // Funding modes for Genesis
@@ -248,6 +249,7 @@ Use --wizard for an interactive guided setup.`
       commitment: this.context.commitment,
       explorer: this.context.explorer,
       apiUrl: flags.apiUrl ?? 'https://api.metaplex.com',
+      retryFlags: retryContextFlags(this.flags),
     }
 
     const logger: WizardLogger = {

@@ -2,7 +2,6 @@ import {
   addPresaleBucketV2,
   safeFetchGenesisAccountV2,
   findPresaleBucketV2Pda,
-  setPresaleBucketV2Behaviors,
   createTimeAbsoluteCondition,
 } from '@metaplex-foundation/genesis'
 import { publicKey, some, none } from '@metaplex-foundation/umi'
@@ -15,9 +14,11 @@ import { txSignatureToString } from '../../../lib/util.js'
 import {
   checkBehaviorDestinations,
   parseEndBehaviors,
+  retryContextFlags,
   setBehaviorsCommand,
   validateQuoteRouting,
 } from '../../../lib/genesis/behaviors.js'
+import { setSaleBucketBehaviors } from '../../../lib/genesis/operations.js'
 import umiSendAndConfirmTransaction from '../../../lib/umi/sendAndConfirm.js'
 
 export default class AddPresale extends TransactionCommand<typeof AddPresale> {
@@ -192,16 +193,15 @@ Genesis program refuses to finalize the launch.`
       if (endBehaviors.length > 0) {
         try {
           spinner.text = 'Setting end behaviors...'
-          const setBehaviorsTx = setPresaleBucketV2Behaviors(this.context.umi, {
-            genesisAccount: genesisAddress,
-            bucket: bucketPda,
-            authority: this.context.umi.identity,
-            payer: this.context.payer,
-            padding: new Array(3).fill(0),
+          behaviorsSignature = await setSaleBucketBehaviors(
+            this.context.umi,
+            this.context.umi.identity,
+            this.context.payer,
+            genesisAddress,
+            'presale',
+            bucketPda,
             endBehaviors,
-          })
-          const behaviorsResult = await umiSendAndConfirmTransaction(this.context.umi, setBehaviorsTx)
-          behaviorsSignature = txSignatureToString(behaviorsResult.transaction.signature as Uint8Array)
+          )
         } catch (error) {
           behaviorsError = error
         }
@@ -212,7 +212,7 @@ Genesis program refuses to finalize the launch.`
         this.warn(
           `End behaviors were not set for bucket ${bucketPda}, so the launch cannot be finalized yet.\n` +
           `Error: ${behaviorsError instanceof Error ? behaviorsError.message : String(behaviorsError)}\n` +
-          `Retry with:\n  ${setBehaviorsCommand(String(genesisAddress), String(bucketPda), endBehaviors)}`
+          `Retry with:\n  ${setBehaviorsCommand(String(genesisAddress), String(bucketPda), endBehaviors, retryContextFlags(this.flags))}`
         )
       }
 

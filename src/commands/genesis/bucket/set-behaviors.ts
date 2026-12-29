@@ -16,6 +16,7 @@ import {
   checkBehaviorDestinations,
   parseEndBehaviors,
   parseFailureReallocations,
+  retryContextFlags,
   validateFailureReallocation,
   validateQuoteRouting,
 } from '../../../lib/genesis/behaviors.js'
@@ -133,7 +134,12 @@ Behaviors cannot be changed after the Genesis account is finalized.`
       const endBehaviors: SaleBucketBehavior[] = [...quoteRouting, ...failureReallocations]
 
       spinner.text = 'Checking destination buckets...'
-      const destinationWarnings = await checkBehaviorDestinations(this.context.umi, genesisAddress, endBehaviors)
+      const destinationWarnings = await checkBehaviorDestinations(
+        this.context.umi,
+        genesisAddress,
+        endBehaviors,
+        retryContextFlags(this.flags),
+      )
       for (const warning of destinationWarnings) this.warn(warning)
 
       spinner.text = 'Setting end behaviors...'

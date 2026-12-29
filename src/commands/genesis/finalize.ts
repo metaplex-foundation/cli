@@ -11,8 +11,8 @@ import ora from 'ora'
 
 import { TransactionCommand } from '../../TransactionCommand.js'
 import { generateExplorerUrl } from '../../explorers.js'
-import { txSignatureToString } from '../../lib/util.js'
-import { finalizeErrorHint } from '../../lib/genesis/behaviors.js'
+import { finalizeErrorHint, retryContextFlags } from '../../lib/genesis/behaviors.js'
+import { requireConfirmed } from '../../lib/umi/requireConfirmed.js'
 import umiSendAndConfirmTransaction from '../../lib/umi/sendAndConfirm.js'
 
 export default class GenesisFinalize extends TransactionCommand<typeof GenesisFinalize> {
@@ -102,7 +102,7 @@ Requirements:
         authority: this.context.umi.identity,
       }).addRemainingAccounts(bucketAccounts)
 
-      const result = await umiSendAndConfirmTransaction(this.context.umi, transaction)
+      const signature = requireConfirmed(await umiSendAndConfirmTransaction(this.context.umi, transaction), 'Finalize')
 
       spinner.succeed('Genesis launch finalized successfully!')
 
@@ -111,13 +111,13 @@ Requirements:
       this.log(`Base Mint: ${genesisAccount.baseMint}`)
       this.log(`Status: Finalized`)
       this.log('')
-      this.log(`Transaction: ${txSignatureToString(result.transaction.signature as Uint8Array)}`)
+      this.log(`Transaction: ${signature}`)
       this.log('')
       this.log(
         generateExplorerUrl(
           this.context.explorer,
           this.context.chain,
-          txSignatureToString(result.transaction.signature as Uint8Array),
+          signature,
           'transaction'
         )
       )
@@ -125,13 +125,13 @@ Requirements:
       return {
         genesisAccount: genesisAddress.toString(),
         baseMint: genesisAccount.baseMint.toString(),
-        signature: txSignatureToString(result.transaction.signature as Uint8Array),
-        explorer: generateExplorerUrl(this.context.explorer, this.context.chain, txSignatureToString(result.transaction.signature as Uint8Array), 'transaction'),
+        signature,
+        explorer: generateExplorerUrl(this.context.explorer, this.context.chain, signature, 'transaction'),
       }
 
     } catch (error) {
       spinner.fail('Failed to finalize Genesis launch')
-      const hint = finalizeErrorHint(error)
+      const hint = finalizeErrorHint(error, retryContextFlags(this.flags))
       if (hint) {
         this.error(`${hint}\n\nOriginal error: ${error instanceof Error ? error.message : String(error)}`)
       }

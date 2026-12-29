@@ -5,8 +5,16 @@ import { createUmi } from '@metaplex-foundation/umi-bundle-defaults'
 import { expect } from 'chai'
 
 import { parseEndBehaviors } from '../../src/lib/genesis/behaviors.js'
-import { addLaunchPoolBucket, setSaleBucketBehaviors } from '../../src/lib/genesis/operations.js'
+import {
+  addLaunchPoolBucket,
+  addPresaleBucket,
+  addUnlockedBucket,
+  createGenesisAccount,
+  finalizeGenesis,
+  setSaleBucketBehaviors,
+} from '../../src/lib/genesis/operations.js'
 import { missingLaunchPoolSettings } from '../../src/lib/genesis/wizard.js'
+import confirmAllTransactions from '../../src/lib/umi/confirmAllTransactions.js'
 import { requireConfirmed } from '../../src/lib/umi/requireConfirmed.js'
 import umiSendAndConfirmTransaction from '../../src/lib/umi/sendAndConfirm.js'
 
@@ -82,6 +90,44 @@ describe('genesis transaction confirmation', () => {
     const result = await umiSendAndConfirmTransaction(umi, tx)
     expect(result.confirmation?.confirmed).to.equal(false)
     expect(() => requireConfirmed(result, 'Test')).to.throw(/Test transaction/)
+  })
+
+  it('rejects, and sends nothing more, when the launch pool itself is not created', async () => {
+    for (const failure of [FAILED, new Error('block height exceeded')]) {
+      const { sent, umi } = makeUmi([failure, OK])
+      expect(await rejection(addPool(umi))).to.match(/Add launch pool bucket transaction \w+ was not confirmed/)
+      expect(sent).to.have.length(1)
+    }
+  })
+
+  it('rejects every other wizard step whose transaction is not confirmed', async () => {
+    const times = { claimEnd: '400', claimStart: '300', depositEnd: '200', depositStart: '100' }
+    const steps: [string, (umi: Umi) => Promise<unknown>][] = [
+      ['Create Genesis account', (umi) => createGenesisAccount(umi, umi.identity, umi.payer, {
+        decimals: 9, fundingMode: 'new-mint', name: 'T', symbol: 'T', totalSupply: '1000', uri: '',
+      })],
+      ['Add presale bucket', (umi) => addPresaleBucket(umi, umi.identity, umi.payer, ADDRESS, ADDRESS, ADDRESS, {
+        allocation: '1000', bucketIndex: 0, quoteCap: '1000', ...times,
+      })],
+      ['Add unlocked bucket', (umi) => addUnlockedBucket(umi, umi.identity, umi.payer, ADDRESS, ADDRESS, ADDRESS, {
+        allocation: '0', bucketIndex: 0, claimEnd: '400', claimStart: '300', recipient: ADDRESS,
+      })],
+      ['Finalize', (umi) => finalizeGenesis(umi, umi.identity, ADDRESS, ADDRESS, 1)],
+    ]
+    for (const [label, step] of steps) {
+      expect(await rejection(step(makeUmi([FAILED]).umi))).to.match(new RegExp(`^${label} transaction \\w+ was not confirmed`))
+      await step(makeUmi([OK]).umi)
+    }
+  })
+
+  it('batch confirmation (used by core asset burn --list) reports an on-chain failure', async () => {
+    const { umi } = makeUmi([OK, FAILED])
+    const blockhash = await umi.rpc.getLatestBlockhash()
+    const sent = [1, 2].map((n) => ({ blockhash, err: null, signature: new Uint8Array(64).fill(n) }))
+    const reported: boolean[] = []
+    const results = await confirmAllTransactions(umi, sent, undefined, (index, result) => { reported[index] = result.confirmed })
+    expect(reported).to.deep.equal([true, false])
+    expect(results[1].error).to.deep.equal(FAILED.value.err)
   })
 
   it('returns the bucket with extensionsError when only the extensions fail', async () => {

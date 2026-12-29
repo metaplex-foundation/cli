@@ -98,6 +98,11 @@ describe('genesis sale bucket behaviors', () => {
       expect(finalizeErrorHint(new Error(genesisFailure('0x115')))).to.match(/set-behaviors/)
     })
 
+    it('repeats the context flags in the suggested command', () => {
+      expect(finalizeErrorHint(new Error(genesisFailure('0x115')), ['--keypair', 'k.json']))
+        .to.include('"mplx genesis bucket set-behaviors <GENESIS> --bucket <BUCKET> ... --keypair k.json"')
+    })
+
     it('does not suggest set-behaviors for 279, which is about claim schedule buckets', () => {
       const hint = finalizeErrorHint(new Error(genesisFailure('0x117')))
       expect(hint).to.match(/MissingCancelReallocationBehavior/)
@@ -197,8 +202,10 @@ describe('genesis sale bucket behaviors', () => {
         rpcWith({ data: new Uint8Array([Key.UnlockedBucketV2]), exists: true, owner: publicKey(BUCKET_A) }),
         GENESIS,
         parseEndBehaviors([`${BUCKET_A}:10000`]),
+        ['--keypair', 'k.json'],
       ).catch((error: Error) => error)
       expect(String(err)).to.match(/is not an unlocked bucket/)
+      expect(String(err)).to.include(`add-unlocked ${GENESIS} ... --keypair k.json"`)
     })
 
     it('rejects a failure reallocation to a non-unlocked bucket', async () => {

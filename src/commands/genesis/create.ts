@@ -12,7 +12,7 @@ import ora from 'ora'
 import { TransactionCommand } from '../../TransactionCommand.js'
 import { generateExplorerUrl } from '../../explorers.js'
 import { GENESIS_CREATE_COMPUTE_UNIT_LIMIT } from '../../lib/genesis/operations.js'
-import { txSignatureToString } from '../../lib/util.js'
+import { requireConfirmed } from '../../lib/umi/requireConfirmed.js'
 import umiSendAndConfirmTransaction from '../../lib/umi/sendAndConfirm.js'
 import { retryContextFlags } from '../../lib/genesis/behaviors.js'
 import { runApiWizard, runManualWizard, WizardContext, WizardLogger } from '../../lib/genesis/wizard.js'
@@ -163,7 +163,7 @@ Use --wizard for an interactive guided setup.`
         setComputeUnitLimit(this.context.umi, { units: GENESIS_CREATE_COMPUTE_UNIT_LIMIT }),
       )
 
-      const result = await umiSendAndConfirmTransaction(this.context.umi, transaction)
+      const signature = requireConfirmed(await umiSendAndConfirmTransaction(this.context.umi, transaction), 'Create Genesis account')
 
       // Get the base mint public key (either from generated signer or from flags)
       const baseMintPubkey = 'publicKey' in baseMint ? baseMint.publicKey : baseMint
@@ -174,7 +174,6 @@ Use --wizard for an interactive guided setup.`
         genesisIndex: flags.genesisIndex,
       })
 
-      const signature = txSignatureToString(result.transaction.signature as Uint8Array)
       const explorerUrl = generateExplorerUrl(
         this.context.explorer,
         this.context.chain,

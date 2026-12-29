@@ -321,6 +321,9 @@ export async function runManualWizard(
   ctx: WizardContext,
   logger: WizardLogger,
 ): Promise<ManualWizardResult> {
+  // Follow-up commands must target the same cluster and signer as this run.
+  const nextCommand = (...parts: string[]) => [...parts, ...(ctx.retryFlags ?? [])].join(' ')
+
   // Step 1: Create the genesis account
   logger.log('')
   logger.log('--- Step 1: Create Genesis Account ---')
@@ -495,7 +498,7 @@ export async function runManualWizard(
   if (totalBuckets > 0 && !routingComplete) {
     logger.log('Skipping finalize: not every sale bucket has its proceeds routed, so the program would refuse it.')
     logger.log('Fix each bucket with the set-behaviors command shown above, then run: ' +
-      ['mplx genesis finalize', genesisAccountPda, ...(ctx.retryFlags ?? [])].join(' '))
+      nextCommand('mplx genesis finalize', genesisAccountPda))
   } else if (totalBuckets > 0) {
     if (settingsMissing) {
       logger.warn('A launch pool is missing settings you asked for (see above). Finalizing locks the launch without them.')
@@ -521,15 +524,15 @@ export async function runManualWizard(
         finalizeSpinner.succeed('Genesis account finalized!')
       } catch (error) {
         finalizeSpinner.fail('Failed to finalize Genesis account')
-        const hint = finalizeErrorHint(error)
+        const hint = finalizeErrorHint(error, ctx.retryFlags)
         if (hint) logger.warn(hint)
         logger.warn(`Error: ${error instanceof Error ? error.message : String(error)}`)
-        logger.log('You can finalize later with: mplx genesis finalize ' + genesisAccountPda)
+        logger.log('You can finalize later with: ' + nextCommand('mplx genesis finalize', genesisAccountPda))
       }
     }
   } else {
     logger.log('No buckets added. Skipping finalize.')
-    logger.log('Add buckets later with: mplx genesis bucket add-launch-pool ' + genesisAccountPda)
+    logger.log('Add buckets later with: ' + nextCommand('mplx genesis bucket add-launch-pool', genesisAccountPda, '...'))
   }
 
   // Step 5: Optional register on platform
@@ -595,7 +598,7 @@ export async function runManualWizard(
       if (error && typeof error === 'object' && 'responseBody' in error) {
         logger.logJson((error as { responseBody: unknown }).responseBody)
       }
-      logger.log('You can register later with: mplx genesis launch register ' + genesisAccountPda)
+      logger.log('You can register later with: ' + nextCommand('mplx genesis launch register', genesisAccountPda, '...'))
     }
   }
 

@@ -201,6 +201,7 @@ export async function checkBehaviorDestinations(
   context: Pick<Context, 'rpc'>,
   genesisAccount: PublicKey,
   behaviors: SaleBucketBehavior[],
+  contextFlags: string[] = [],
 ): Promise<string[]> {
   const warnings: string[] = []
   if (behaviors.length === 0) return warnings
@@ -224,7 +225,7 @@ export async function checkBehaviorDestinations(
 
     const key = account.data[0] as Key
     if (String(account.owner) !== String(GENESIS_PROGRAM_ID) || !allowed.includes(key)) {
-      throw new Error(`${flag} destination ${destination} is not an ${allowedLabel}. Add one with "mplx genesis bucket add-unlocked ${genesisAccount} ..." and use its address.`)
+      throw new Error(`${flag} destination ${destination} is not an ${allowedLabel}. Add one with "${['mplx genesis bucket add-unlocked', genesisAccount, '...', ...contextFlags].join(' ')}" and use its address.`)
     }
 
     const owner = bucketGenesis(key, account)
@@ -327,18 +328,19 @@ function genesisErrorCode(error: unknown): number | undefined {
   return match ? Number.parseInt(match[1], 16) : undefined
 }
 
-const SET_BEHAVIORS_FIX = 'so the behaviors can still be fixed with "mplx genesis bucket set-behaviors <GENESIS> --bucket <BUCKET> ..." before finalizing again.'
+const setBehaviorsFix = (contextFlags: string[]) =>
+  `so the behaviors can still be fixed with "${['mplx genesis bucket set-behaviors <GENESIS> --bucket <BUCKET> ...', ...contextFlags].join(' ')}" before finalizing again.`
 
 // 279 is raised for claim schedule buckets, which set-behaviors does not support.
 const CLAIM_SCHEDULE_FIX = 'but the CLI cannot set this behavior. Set it with setClaimScheduleBucketV2Behaviors from the @metaplex-foundation/genesis SDK before finalizing again.'
 
 /** Returns a readable hint when the Genesis program failed with 269 or 277–280, else undefined. */
-export function finalizeErrorHint(error: unknown): string | undefined {
+export function finalizeErrorHint(error: unknown, contextFlags: string[] = []): string | undefined {
   const code = genesisErrorCode(error)
   if (code === undefined) return undefined
 
   const hint = FINALIZE_ERROR_HINTS[code]
   if (!hint) return undefined
 
-  return `${hint} The Genesis account is not finalized, ${code === 279 ? CLAIM_SCHEDULE_FIX : SET_BEHAVIORS_FIX}`
+  return `${hint} The Genesis account is not finalized, ${code === 279 ? CLAIM_SCHEDULE_FIX : setBehaviorsFix(contextFlags)}`
 }

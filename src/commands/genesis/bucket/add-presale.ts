@@ -10,7 +10,6 @@ import ora from 'ora'
 
 import { TransactionCommand } from '../../../TransactionCommand.js'
 import { generateExplorerUrl } from '../../../explorers.js'
-import { txSignatureToString } from '../../../lib/util.js'
 import {
   checkBehaviorDestinations,
   parseEndBehaviors,
@@ -19,6 +18,7 @@ import {
   validateQuoteRouting,
 } from '../../../lib/genesis/behaviors.js'
 import { setSaleBucketBehaviors } from '../../../lib/genesis/operations.js'
+import { requireConfirmed } from '../../../lib/umi/requireConfirmed.js'
 import umiSendAndConfirmTransaction from '../../../lib/umi/sendAndConfirm.js'
 
 export default class AddPresale extends TransactionCommand<typeof AddPresale> {
@@ -144,7 +144,12 @@ Genesis program refuses to finalize the launch.`
 
       // The program only checks destinations at finalize (269); check them now.
       spinner.text = 'Checking destination buckets...'
-      const destinationWarnings = await checkBehaviorDestinations(this.context.umi, genesisAddress, endBehaviors)
+      const destinationWarnings = await checkBehaviorDestinations(
+        this.context.umi,
+        genesisAddress,
+        endBehaviors,
+        retryContextFlags(this.flags),
+      )
       for (const warning of destinationWarnings) this.warn(warning)
 
       // Build the add presale bucket transaction
@@ -177,7 +182,7 @@ Genesis program refuses to finalize the launch.`
         steppedDepositLimit: none(),
       })
 
-      const result = await umiSendAndConfirmTransaction(this.context.umi, transaction)
+      const signature = requireConfirmed(await umiSendAndConfirmTransaction(this.context.umi, transaction), 'Add presale bucket')
 
       // Get the bucket PDA
       const [bucketPda] = findPresaleBucketV2Pda(this.context.umi, {
@@ -240,13 +245,13 @@ Genesis program refuses to finalize the launch.`
       this.log(`  Claim Start: ${new Date(Number(claimStart) * 1000).toISOString()}`)
       this.log(`  Claim End: ${new Date(Number(claimEnd) * 1000).toISOString()}`)
       this.log('')
-      this.log(`Transaction: ${txSignatureToString(result.transaction.signature as Uint8Array)}`)
+      this.log(`Transaction: ${signature}`)
       this.log('')
       this.log(
         generateExplorerUrl(
           this.context.explorer,
           this.context.chain,
-          txSignatureToString(result.transaction.signature as Uint8Array),
+          signature,
           'transaction'
         )
       )
@@ -273,8 +278,8 @@ Genesis program refuses to finalize the launch.`
         genesisAccount: genesisAddress.toString(),
         bucket: bucketPda.toString(),
         bucketIndex,
-        signature: txSignatureToString(result.transaction.signature as Uint8Array),
-        explorer: generateExplorerUrl(this.context.explorer, this.context.chain, txSignatureToString(result.transaction.signature as Uint8Array), 'transaction'),
+        signature,
+        explorer: generateExplorerUrl(this.context.explorer, this.context.chain, signature, 'transaction'),
       }
 
     } catch (error) {

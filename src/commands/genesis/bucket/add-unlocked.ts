@@ -10,7 +10,7 @@ import ora from 'ora'
 
 import { TransactionCommand } from '../../../TransactionCommand.js'
 import { generateExplorerUrl } from '../../../explorers.js'
-import { txSignatureToString } from '../../../lib/util.js'
+import { requireConfirmed } from '../../../lib/umi/requireConfirmed.js'
 import umiSendAndConfirmTransaction from '../../../lib/umi/sendAndConfirm.js'
 
 export default class AddUnlocked extends TransactionCommand<typeof AddUnlocked> {
@@ -113,7 +113,7 @@ Instead, they allocate base tokens directly to a recipient.`
         backendSigner: none(),
       })
 
-      const result = await umiSendAndConfirmTransaction(this.context.umi, transaction)
+      const signature = requireConfirmed(await umiSendAndConfirmTransaction(this.context.umi, transaction), 'Add unlocked bucket')
 
       // Get the bucket PDA
       const [bucketPda] = findUnlockedBucketV2Pda(this.context.umi, {
@@ -137,13 +137,13 @@ Instead, they allocate base tokens directly to a recipient.`
       this.log(`  Claim Start: ${new Date(Number(claimStart) * 1000).toISOString()}`)
       this.log(`  Claim End: ${new Date(Number(claimEnd) * 1000).toISOString()}`)
       this.log('')
-      this.log(`Transaction: ${txSignatureToString(result.transaction.signature as Uint8Array)}`)
+      this.log(`Transaction: ${signature}`)
       this.log('')
       this.log(
         generateExplorerUrl(
           this.context.explorer,
           this.context.chain,
-          txSignatureToString(result.transaction.signature as Uint8Array),
+          signature,
           'transaction'
         )
       )
@@ -153,8 +153,8 @@ Instead, they allocate base tokens directly to a recipient.`
         bucket: bucketPda.toString(),
         bucketIndex,
         recipient: flags.recipient,
-        signature: txSignatureToString(result.transaction.signature as Uint8Array),
-        explorer: generateExplorerUrl(this.context.explorer, this.context.chain, txSignatureToString(result.transaction.signature as Uint8Array), 'transaction'),
+        signature,
+        explorer: generateExplorerUrl(this.context.explorer, this.context.chain, signature, 'transaction'),
       }
 
     } catch (error) {

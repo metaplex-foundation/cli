@@ -16,7 +16,6 @@ import ora from 'ora'
 
 import { TransactionCommand } from '../../../TransactionCommand.js'
 import { generateExplorerUrl } from '../../../explorers.js'
-import { txSignatureToString } from '../../../lib/util.js'
 import { validateSoftCap } from '../../../lib/genesis/softCap.js'
 import {
   checkBehaviorDestinations,
@@ -258,7 +257,12 @@ Optional floor and ceiling:
 
       // The program only checks destinations at finalize (269); check them now.
       spinner.text = 'Checking destination buckets...'
-      const destinationWarnings = await checkBehaviorDestinations(this.context.umi, genesisAddress, endBehaviors)
+      const destinationWarnings = await checkBehaviorDestinations(
+        this.context.umi,
+        genesisAddress,
+        endBehaviors,
+        retryContextFlags(this.flags),
+      )
       for (const warning of destinationWarnings) this.warn(warning)
 
       // Transaction 1: Create the bucket with base fields only (fits in tx size limit)
@@ -277,7 +281,7 @@ Optional floor and ceiling:
         claimEndCondition,
       })
 
-      const result = await umiSendAndConfirmTransaction(this.context.umi, baseTx)
+      const signature = requireConfirmed(await umiSendAndConfirmTransaction(this.context.umi, baseTx), 'Add launch pool bucket')
 
       // Transaction 2: Add extensions if any optional fields were provided
 
@@ -367,13 +371,13 @@ Optional floor and ceiling:
       this.log(`  Claim Start: ${new Date(Number(claimStart) * 1000).toISOString()}`)
       this.log(`  Claim End: ${new Date(Number(claimEnd) * 1000).toISOString()}`)
       this.log('')
-      this.log(`Transaction: ${txSignatureToString(result.transaction.signature as Uint8Array)}`)
+      this.log(`Transaction: ${signature}`)
       this.log('')
       this.log(
         generateExplorerUrl(
           this.context.explorer,
           this.context.chain,
-          txSignatureToString(result.transaction.signature as Uint8Array),
+          signature,
           'transaction'
         )
       )
@@ -413,8 +417,8 @@ Optional floor and ceiling:
         genesisAccount: genesisAddress.toString(),
         bucket: bucketPda.toString(),
         bucketIndex,
-        signature: txSignatureToString(result.transaction.signature as Uint8Array),
-        explorer: generateExplorerUrl(this.context.explorer, this.context.chain, txSignatureToString(result.transaction.signature as Uint8Array), 'transaction'),
+        signature,
+        explorer: generateExplorerUrl(this.context.explorer, this.context.chain, signature, 'transaction'),
       }
 
     } catch (error) {

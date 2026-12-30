@@ -123,20 +123,20 @@ Config commands (rpcs, wallets, explorer, storage) extend `Command` directly ins
 |---|---|---|---|---|
 | `genesis create` | Conditional | `--wizard` is interactive | Returns genesisAccount, baseMint, quoteMint, launch details, signature, explorer | Avoid `--wizard`; pass `--name`, `--symbol`, `--totalSupply` |
 | `genesis fetch` | Ready | No | Returns the Genesis account data | |
-| `genesis deposit` | Ready | No | Returns genesisAccount, bucket, amount, signature, explorer | |
-| `genesis withdraw` | Ready | No | Returns genesisAccount, bucket, amount, signature, explorer | |
-| `genesis claim` | Ready | No | Returns genesisAccount, bucket, recipient, signature, explorer | |
-| `genesis claim-unlocked` | Ready | No | Returns genesisAccount, bucket, recipient, signature, explorer | |
+| `genesis deposit` | Ready | No | Returns genesisAccount, bucket, bucketIndex, amount, signature, explorer | |
+| `genesis withdraw` | Ready | No | Returns genesisAccount, bucket, bucketIndex, amount, signature, explorer | |
+| `genesis claim` | Ready | No | Returns genesisAccount, bucket, bucketIndex, recipient, signature, explorer | |
+| `genesis claim-unlocked` | Ready | No | Returns genesisAccount, bucket, bucketIndex, recipient, signature, explorer | |
 | `genesis finalize` | Ready | No | Returns genesisAccount, baseMint, signature, explorer | |
 | `genesis revoke` | Ready | No | Returns genesisAccount, baseMint, revoked authorities, signature, explorer | |
-| `genesis transition` | Ready | No | Returns genesisAccount, bucket, signature, explorer | |
+| `genesis transition` | Ready | No | Returns genesisAccount, bucket, bucketIndex, signature, explorer | |
 | `genesis bucket add-launch-pool` | Ready | No | Returns genesisAccount, bucket, bucketIndex, signature, explorer | Returns no result and exits 1 if the bucket is created but its extensions or end behaviors fail |
 | `genesis bucket add-presale` | Ready | No | Returns genesisAccount, bucket, bucketIndex, signature, explorer | Returns no result and exits 1 if the bucket is created but its end behaviors fail |
 | `genesis bucket add-unlocked` | Ready | No | Returns genesisAccount, bucket, bucketIndex, recipient, signature, explorer | |
-| `genesis bucket set-behaviors` | Ready | No | Returns genesis, bucket, signature, explorer | |
+| `genesis bucket set-behaviors` | Ready | No | Returns genesisAccount, bucket, signature, explorer | |
 | `genesis bucket fetch` | Ready | No | Returns the bucket data | An array if several bucket types share the index |
-| `genesis presale claim` | Ready | No | Returns genesisAccount, bucket, recipient, signature, explorer | |
-| `genesis presale deposit` | Ready | No | Returns genesisAccount, bucket, amount, signature, explorer | |
+| `genesis presale claim` | Ready | No | Returns genesisAccount, bucket, bucketIndex, recipient, signature, explorer | |
+| `genesis presale deposit` | Ready | No | Returns genesisAccount, bucket, bucketIndex, amount, signature, explorer | |
 
 ---
 

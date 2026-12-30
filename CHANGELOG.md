@@ -7,18 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-30
+
 ### Changed
-- **BREAKING: `mplx bg nft create`**: the metadata-file flag is now `--offchain <path>` (was `--json <path>`), matching `core asset create`, `core collection create` and `tm create`. `--json` is now the standard machine-readable output flag on this command, so `--json ./metadata.json` fails with a hint to use `--offchain`.
-- `mplx genesis launch create`, `mplx genesis launch register` and `mplx genesis claim-creator-rewards` now call `https://api.metaplex.com` on devnet as well as mainnet. The Genesis API serves both networks from that host, and each request names its network. `https://api.metaplex.dev` is being retired, so remove it from any `--apiUrl` you pass.
+- **BREAKING: `mplx genesis bucket add-launch-pool` and `mplx genesis bucket add-presale`**: `--endBehavior <bucket>:<bps>` is now required, and its percentages must total exactly 10000. The Genesis program refuses to finalize a launch without this. Scripts that omit it now fail before any transaction is sent.
+- **BREAKING: `mplx genesis bucket add-launch-pool`**: `--minimumQuoteTokenThreshold` now requires `--failureReallocation <bucket>:<bps>`, also totalling exactly 10000. It says which unlocked bucket gets the base tokens if the raise fails.
+- **BREAKING:** each `--endBehavior` percentage must be from 1 to 10000 (0 was accepted before), and its destination is checked before any transaction is sent. The destination must be an unlocked or Raydium bucket of the same Genesis account. A destination that does not exist yet only gives a warning.
+- `mplx genesis create`, `mplx genesis finalize`, `mplx genesis bucket add-launch-pool`, `add-presale` and `add-unlocked`, and the same steps in the wizard, now report success only once the transaction is confirmed. Before, a transaction that expired or failed on-chain could be reported as successful. Other commands, such as `mplx genesis deposit` and `mplx genesis claim`, do not check this yet.
+- The manual wizard in `mplx genesis create --wizard` now asks which unlocked bucket receives each sale bucket's proceeds, and sets it. It does not let you finish with a launch pool or presale but no unlocked bucket.
 
 ### Added
-- `--json` output on `mplx config get`, `mplx toolbox template program` and `mplx toolbox template website`, so every command supports `--json`. A unit test now enforces this.
+- `mplx genesis bucket set-behaviors`: sets or replaces the end behaviors of an existing launch pool or presale bucket before the launch is finalized. Use it to repair a launch that cannot be finalized.
+- `--failureReallocation` on `mplx genesis bucket add-launch-pool`. You can pass it more than once.
+- When a bucket is created but setting its end behaviors fails, the command prints the `set-behaviors` command to retry. It repeats your `--config`, `--keypair`, `--payer` and `--rpc` flags. An RPC URL that may contain an API key is replaced with `<YOUR_RPC_URL>`.
+- `mplx genesis finalize` and the wizard explain why the Genesis program refused to finalize because of end behaviors (errors 269 and 277 to 280).
+
+### Fixed
+- The manual wizard in `mplx genesis create --wizard` no longer creates launches that cannot be finalized because no end behaviors were set.
+- When a launch pool is created but its optional settings fail, the wizard keeps track of the pool, lists the missing settings and warns before finalizing.
+
+### Documentation
+- The Bubblegum guides now use `mplx config` commands that exist, and no longer list Triton as a DAS provider.
+
+## [0.5.3] - 2026-12-22
+
+### Fixed
+- With an asset-signer wallet active, `mplx agents set-agent-token` used to fail with a signature verification error and now sets the agent token. Its help text named `config wallets add` flags that do not exist and now shows `mplx config wallets add my-agent --asset <ASSET>`. An agent whose identity is still an older 40-byte V1 account cannot be linked yet. The program upgrades that account first, and that upgrade fails on devnet and mainnet with "Failed to reallocate account data".
+
+## [0.5.2] - 2026-12-18
+
+### Changed
+- `mplx genesis launch create`, `mplx genesis launch register` and `mplx genesis claim-creator-rewards` now call `https://api.metaplex.com` on devnet as well as mainnet. The Genesis API serves both networks from that host, and each request names its network. `https://api.metaplex.dev` is being retired, so remove it from any `--apiUrl` you pass.
+
+## [0.5.1] - 2026-12-16
 
 ### Removed
 - Agent token launches from `mplx genesis launch create`. The Genesis API has refused them since 2026-12-14. If you pass `--agentAsset` or `--agentSetToken`, the command now stops with a message before any upload, network call or transaction. Both flags are hidden from help. The launch wizard, which `mplx genesis create --wizard` also uses, no longer asks about agents. `mplx genesis launch register` still accepts an agent in its launch config.
 
-### Fixed
-- With an asset-signer wallet active, `mplx agents set-agent-token` used to fail with a signature verification error and now sets the agent token. Its help text named `config wallets add` flags that do not exist and now shows `mplx config wallets add my-agent --asset <ASSET>`. An agent whose identity is still an older 40-byte V1 account cannot be linked yet. The program upgrades that account first, and that upgrade fails on devnet and mainnet with "Failed to reallocate account data".
+## [0.5.0] - 2026-10-21
+
+### Changed
+- **BREAKING: `mplx bg nft create`**: the metadata-file flag is now `--offchain <path>` (was `--json <path>`), matching `core asset create`, `core collection create` and `tm create`. `--json` is now the standard machine-readable output flag on this command, so `--json ./metadata.json` fails with a hint to use `--offchain`.
+
+### Added
+- `--json` output on `mplx config get`, `mplx toolbox template program` and `mplx toolbox template website`, so every command supports `--json`. A unit test now enforces this.
 
 ## [Unreleased] - Core Candy Machine Implementation
 

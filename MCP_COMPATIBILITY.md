@@ -121,22 +121,22 @@ Config commands (rpcs, wallets, explorer, storage) extend `Command` directly ins
 
 | Command | Status | Interactive? | `--json` works? | Notes |
 |---|---|---|---|---|
-| `genesis create` | Needs JSON Return | No | Returns null | Should return genesis address + sig |
-| `genesis fetch` | Needs JSON Return | No | Returns null | Should return genesis data |
-| `genesis deposit` | Needs JSON Return | No | Returns null | |
-| `genesis withdraw` | Needs JSON Return | No | Returns null | |
-| `genesis claim` | Needs JSON Return | No | Returns null | |
-| `genesis claim-unlocked` | Needs JSON Return | No | Returns null | |
-| `genesis finalize` | Needs JSON Return | No | Returns null | |
-| `genesis revoke` | Needs JSON Return | No | Returns null | |
-| `genesis transition` | Needs JSON Return | No | Returns null | |
-| `genesis bucket add-launch-pool` | Needs JSON Return | No | Returns null | |
-| `genesis bucket add-presale` | Needs JSON Return | No | Returns null | |
-| `genesis bucket add-unlocked` | Needs JSON Return | No | Returns null | |
+| `genesis create` | Conditional | `--wizard` is interactive | Returns genesisAccount, baseMint, quoteMint, launch details, signature, explorer | Avoid `--wizard`; pass `--name`, `--symbol`, `--totalSupply` |
+| `genesis fetch` | Ready | No | Returns the Genesis account data | |
+| `genesis deposit` | Ready | No | Returns genesisAccount, bucket, amount, signature, explorer | |
+| `genesis withdraw` | Ready | No | Returns genesisAccount, bucket, amount, signature, explorer | |
+| `genesis claim` | Ready | No | Returns genesisAccount, bucket, recipient, signature, explorer | |
+| `genesis claim-unlocked` | Ready | No | Returns genesisAccount, bucket, recipient, signature, explorer | |
+| `genesis finalize` | Ready | No | Returns genesisAccount, baseMint, signature, explorer | |
+| `genesis revoke` | Ready | No | Returns genesisAccount, baseMint, revoked authorities, signature, explorer | |
+| `genesis transition` | Ready | No | Returns genesisAccount, bucket, signature, explorer | |
+| `genesis bucket add-launch-pool` | Ready | No | Returns genesisAccount, bucket, bucketIndex, signature, explorer | Returns no result and exits 1 if the bucket is created but its extensions or end behaviors fail |
+| `genesis bucket add-presale` | Ready | No | Returns genesisAccount, bucket, bucketIndex, signature, explorer | Returns no result and exits 1 if the bucket is created but its end behaviors fail |
+| `genesis bucket add-unlocked` | Ready | No | Returns genesisAccount, bucket, bucketIndex, recipient, signature, explorer | |
 | `genesis bucket set-behaviors` | Ready | No | Returns genesis, bucket, signature, explorer | |
-| `genesis bucket fetch` | Needs JSON Return | No | Returns null | Should return bucket data |
-| `genesis presale claim` | Needs JSON Return | No | Returns null | |
-| `genesis presale deposit` | Needs JSON Return | No | Returns null | |
+| `genesis bucket fetch` | Ready | No | Returns the bucket data | An array if several bucket types share the index |
+| `genesis presale claim` | Ready | No | Returns genesisAccount, bucket, recipient, signature, explorer | |
+| `genesis presale deposit` | Ready | No | Returns genesisAccount, bucket, amount, signature, explorer | |
 
 ---
 
@@ -168,8 +168,6 @@ These are the commands MCP tools will use most frequently:
 4. `toolbox token create` — return `{ mint, signature }`
 5. `toolbox storage upload` — return `{ uri }` (critical for upload workflow)
 6. `toolbox sol balance` — return `{ balance }`
-7. `genesis create` — return `{ genesis, signature }`
-8. `genesis fetch` — return genesis data
 
 ### P2 — Remaining commands that need JSON returns
 

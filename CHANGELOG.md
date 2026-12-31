@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **BREAKING: `mplx bg nft create`**: the metadata-file flag is now `--offchain <path>` (was `--json <path>`), matching `core asset create`, `core collection create` and `tm create`. `--json` is now the standard machine-readable output flag on this command, so `--json ./metadata.json` fails with a hint to use `--offchain`.
 - `mplx genesis launch create`, `mplx genesis launch register` and `mplx genesis claim-creator-rewards` now call `https://api.metaplex.com` on devnet as well as mainnet. The Genesis API serves both networks from that host, and each request names its network. `https://api.metaplex.dev` is being retired, so remove it from any `--apiUrl` you pass.
+- `mplx config` now shows the value the CLI uses for every key. A built-in default is marked `(default)`, and a key with no value reads `not set` instead of `undefined`. With no config file it prints the same list. It used to print only the "Config file not found" line.
 
 ### Added
 - `--json` output on `mplx config get`, `mplx toolbox template program` and `mplx toolbox template website`, so every command supports `--json`. A unit test now enforces this.

@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-30
+## [0.6.0] - 2027-01-01
 
 ### Changed
 - **BREAKING: `mplx genesis bucket add-launch-pool` and `mplx genesis bucket add-presale`**: `--endBehavior <bucket>:<bps>` is now required, and its percentages must total exactly 10000. The Genesis program refuses to finalize a launch without this. Scripts that omit it now fail before any transaction is sent.
@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING:** each `--endBehavior` percentage must be from 1 to 10000 (0 was accepted before), and its destination is checked before any transaction is sent. The destination must be an unlocked or Raydium bucket of the same Genesis account. A destination that does not exist yet only gives a warning.
 - `mplx genesis create`, `mplx genesis finalize`, `mplx genesis bucket add-launch-pool`, `add-presale` and `add-unlocked`, and the same steps in the wizard, now report success only once the transaction is confirmed. Before, a transaction that expired or failed on-chain could be reported as successful. Other commands, such as `mplx genesis deposit` and `mplx genesis claim`, do not check this yet.
 - The manual wizard in `mplx genesis create --wizard` now asks which unlocked bucket receives each sale bucket's proceeds, and sets it. It does not let you finish with a launch pool or presale but no unlocked bucket.
+- `mplx config` now shows the value the CLI uses for every key. A built-in default is marked `(default)`, and a key with no value reads `not set` instead of `undefined`. With no config file it prints the same list. It used to print only the "Config file not found" line.
 
 ### Added
 - `mplx genesis bucket set-behaviors`: sets or replaces the end behaviors of an existing launch pool or presale bucket before the launch is finalized. Use it to repair a launch that cannot be finalized.

@@ -69,6 +69,15 @@ mplx config wallets set
 mplx config set keypair <path>
 ```
 
+`config set keypair` does not switch identity while an asset-signer wallet is active: later commands keep using the asset-signer wallet. To switch to a keypair, add it as a wallet and make it active:
+
+```bash
+mplx config wallets add <name> <path>   # skip if it is already saved
+mplx config wallets set <name>
+```
+
+To use a keypair for one command only, pass `--keypair <path>` to that command.
+
 ### Explorer Configuration
 
 ```bash
